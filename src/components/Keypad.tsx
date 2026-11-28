@@ -93,36 +93,47 @@ export function Keypad(props: Props) {
           <button
             type="button"
             className="flex size-12 shrink-0 items-center justify-center rounded-full text-fg active:bg-holo"
-            aria-label="Digitar o nome do produto"
-            title="Digitar o nome do produto"
+            aria-label="Digitar o produto"
+            title="Digitar o produto"
             onClick={() => input.current?.focus()}
           >
             <Icon name="keyboard" grade={-50} />
           </button>
-          <form
-            className="min-w-0 flex-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              input.current?.blur();
+          {/*
+            No <form>, and no "name" in id/label: Safari uses those clues to
+            offer AutoFill (contacts, addresses) and ignores a plain
+            autocomplete="off". Enter is handled on the field itself.
+          */}
+          <input
+            ref={input}
+            id="tq-item"
+            name="tq-item"
+            type="text"
+            inputMode="text"
+            value={name}
+            onChange={(e) => props.onName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                input.current?.blur();
+              }
             }}
-          >
-            <input
-              ref={input}
-              id="product-name"
-              type="text"
-              value={name}
-              onChange={(e) => props.onName(e.target.value)}
-              onFocus={() => props.onTyping(true)}
-              onBlur={() => {
-                props.onName(name.trim());
-                props.onTyping(false);
-              }}
-              aria-label="Nome do produto (opcional)"
-              enterKeyHint="done"
-              autoComplete="off"
-              className="w-full truncate bg-transparent text-base leading-relaxed text-fg outline-none"
-            />
-          </form>
+            onFocus={() => props.onTyping(true)}
+            onBlur={() => {
+              props.onName(name.trim());
+              props.onTyping(false);
+            }}
+            aria-label="Produto (opcional)"
+            enterKeyHint="done"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="sentences"
+            spellCheck={false}
+            data-1p-ignore=""
+            data-lpignore="true"
+            data-form-type="other"
+            className="min-w-0 flex-1 truncate bg-transparent text-base leading-relaxed text-fg outline-none"
+          />
           <div
             className={`tabular flex shrink-0 gap-1 px-2 text-base leading-relaxed whitespace-nowrap ${
               priceCents === 0 ? "text-fg-disabled" : "text-fg"

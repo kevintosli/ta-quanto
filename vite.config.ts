@@ -3,9 +3,10 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import pkg from "./package.json" with { type: "json" };
 
-// Published on GitHub Pages at https://kevintosli.github.io/ta-quanto/
+// GitHub Pages serves the app at /ta-quanto/; Vercel (which sets VERCEL=1
+// during its builds) serves it at the root of its own domain.
 export default defineConfig({
-  base: "/ta-quanto/",
+  base: process.env.VERCEL ? "/" : "/ta-quanto/",
   plugins: [react(), tailwindcss()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

@@ -1,0 +1,196 @@
+import { Button } from "@animate-ui/react/primitives/buttons/button";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useRef, useState } from "react";
+import { formatAmount } from "../lib/money";
+import { Icon } from "./Icon";
+import { QuantityDrum } from "./QuantityDrum";
+
+type Props = {
+  editing: boolean;
+  name: string;
+  onName: (name: string) => void;
+  priceCents: number;
+  units: number;
+  onUnits: (units: number) => void;
+  onDigit: (digit: number) => void;
+  onErase: () => void;
+  onClose: () => void;
+  onConfirm: () => void;
+  onDelete: () => void;
+  /** The phone keyboard is open for the name: hide the number pad. */
+  typing: boolean;
+  onTyping: (typing: boolean) => void;
+  onUnitsLimit: (which: "min" | "max") => void;
+  vibrate: () => void;
+};
+
+const roundButton =
+  "flex size-14 shrink-0 items-center justify-center rounded-full bg-card text-fg shadow-tq";
+const key =
+  "flex items-center justify-center rounded-full transition-colors duration-100 active:bg-holo";
+
+export function Keypad(props: Props) {
+  const { editing, name, priceCents, units, typing } = props;
+  const input = useRef<HTMLInputElement>(null);
+  const [locked, setLocked] = useState(false);
+  // Clip only during the show/hide animation, so the card shadow isn't cut
+  const [padMoving, setPadMoving] = useState(false);
+  const reduce = useReducedMotion();
+
+  return (
+    <div
+      className={`relative flex shrink-0 flex-col gap-4 px-6 pt-2 ${locked ? "z-[1000]" : "z-10"}`}
+      style={{ paddingBottom: 12 }}
+    >
+      {/* While the quantity is dragged, nothing else can be touched */}
+      <AnimatePresence>
+        {locked && (
+          <motion.div
+            aria-hidden
+            className="fixed inset-0 z-[1] touch-none bg-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onPointerDown={(e) => e.preventDefault()}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ✕ · product field · ✓ */}
+      <div className="flex items-center gap-3 px-2">
+        <Button
+          type="button"
+          tapScale={0.92}
+          className={roundButton}
+          aria-label={editing ? "Cancelar edição" : "Limpar valores digitados"}
+          title={editing ? "Cancelar edição" : "Limpar"}
+          onClick={props.onClose}
+        >
+          <Icon name="close" grade={150} />
+        </Button>
+
+        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[44px] bg-card p-1 shadow-tq">
+          <button
+            type="button"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full text-fg active:bg-holo"
+            aria-label="Digitar o nome do produto"
+            title="Digitar o nome do produto"
+            onClick={() => input.current?.focus()}
+          >
+            <Icon name="keyboard" grade={-50} />
+          </button>
+          <form
+            className="min-w-0 flex-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              input.current?.blur();
+            }}
+          >
+            <input
+              ref={input}
+              id="product-name"
+              type="text"
+              value={name}
+              onChange={(e) => props.onName(e.target.value)}
+              onFocus={() => props.onTyping(true)}
+              onBlur={() => {
+                props.onName(name.trim());
+                props.onTyping(false);
+              }}
+              aria-label="Nome do produto (opcional)"
+              enterKeyHint="done"
+              autoComplete="off"
+              className="w-full truncate bg-transparent text-base leading-relaxed text-fg outline-none"
+            />
+          </form>
+          <div
+            className={`tabular flex shrink-0 gap-1 px-2 text-base leading-relaxed whitespace-nowrap ${
+              priceCents === 0 ? "text-fg-disabled" : "text-fg"
+            }`}
+            aria-live="polite"
+          >
+            <span>R$</span>
+            <span>{formatAmount(priceCents)}</span>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          tapScale={0.92}
+          className={roundButton}
+          aria-label={editing ? "Salvar alterações" : "Adicionar ao carrinho"}
+          title={editing ? "Salvar alterações" : "Adicionar ao carrinho"}
+          onClick={props.onConfirm}
+        >
+          <Icon name="check" grade={150} />
+        </Button>
+      </div>
+
+      {/* Number pad, hidden while the phone keyboard is open */}
+      <AnimatePresence initial={false}>
+        {!typing && (
+          <motion.div
+            key="pad"
+            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 420, damping: 40 }}
+            onAnimationStart={() => setPadMoving(true)}
+            onAnimationComplete={() => setPadMoving(false)}
+            style={{ overflow: padMoving ? "hidden" : "visible" }}
+          >
+            <div className="rounded-[44px] bg-card p-3 shadow-tq">
+              <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_48px] grid-rows-[repeat(4,var(--key-h))] gap-2 [--key-h:48px] [@media(max-height:640px)]:[--key-h:40px]">
+                <QuantityDrum
+                  value={units}
+                  onChange={props.onUnits}
+                  onDragging={setLocked}
+                  onLimit={props.onUnitsLimit}
+                  vibrate={props.vibrate}
+                />
+                {[7, 8, 9, 4, 5, 6, 1, 2, 3].map((digit) => (
+                  <button
+                    key={digit}
+                    type="button"
+                    className={`${key} font-digits text-xl text-fg`}
+                    onClick={() => props.onDigit(digit)}
+                  >
+                    {digit}
+                  </button>
+                ))}
+                {editing ? (
+                  <button
+                    type="button"
+                    className={`${key} text-destructive`}
+                    aria-label="Remover produto do carrinho"
+                    title="Remover produto do carrinho"
+                    onClick={props.onDelete}
+                  >
+                    <Icon name="delete" />
+                  </button>
+                ) : (
+                  <span aria-hidden className={`${key} font-digits text-xl text-fg-disabled`}>
+                    ·
+                  </span>
+                )}
+                <button type="button" className={`${key} font-digits text-xl text-fg`} onClick={() => props.onDigit(0)}>
+                  0
+                </button>
+                <button
+                  type="button"
+                  className={`${key} ${priceCents === 0 ? "text-fg-disabled" : "text-fg"}`}
+                  aria-label="Apagar último dígito"
+                  title="Apagar último dígito"
+                  onClick={props.onErase}
+                >
+                  <Icon name="backspace" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

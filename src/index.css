@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/* Tá Quanto tokens — light theme from the Figma file "TáQuanto";
+   dark theme derived from the same zinc scale. */
+:root {
+  --tq-bg: #f4f4f5;
+  --tq-card: #fafafa;
+  --tq-glass: rgba(250, 250, 250, 0.8);
+  --tq-fg: rgba(9, 9, 11, 0.88);
+  --tq-fg-secondary: rgba(9, 9, 11, 0.64);
+  --tq-fg-disabled: rgba(9, 9, 11, 0.44);
+  --tq-on-accent: rgba(9, 9, 11, 0.88);
+  --tq-accent: #9ae600;
+  --tq-destructive: #c70036;
+  --tq-holo: rgba(9, 9, 11, 0.04);
+  --tq-stroke: rgba(9, 9, 11, 0.08);
+  --tq-dim: rgba(0, 0, 0, 0.1);
+  --tq-scrim: rgba(9, 9, 11, 0.16);
+  --tq-toast: rgba(9, 9, 11, 0.88);
+  --tq-on-toast: #fafafa;
+  --tq-shadow: 0 0 1px 1px var(--tq-stroke), 0 0 20px 1px rgba(0, 0, 0, 0.12),
+    inset 0 0 1px 1px rgba(255, 255, 255, 0.2);
+  color-scheme: light;
+}
+
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tq-bg: #09090b;
+    --tq-card: #18181b;
+    --tq-glass: rgba(24, 24, 27, 0.8);
+    --tq-fg: rgba(250, 250, 250, 0.92);
+    --tq-fg-secondary: rgba(250, 250, 250, 0.64);
+    --tq-fg-disabled: rgba(250, 250, 250, 0.4);
+    --tq-destructive: #ff6467;
+    --tq-holo: rgba(255, 255, 255, 0.06);
+    --tq-stroke: rgba(255, 255, 255, 0.1);
+    --tq-dim: rgba(0, 0, 0, 0.4);
+    --tq-scrim: rgba(0, 0, 0, 0.4);
+    --tq-toast: rgba(250, 250, 250, 0.92);
+    --tq-on-toast: #09090b;
+    --tq-shadow: 0 0 1px 1px var(--tq-stroke), 0 0 20px 1px rgba(0, 0, 0, 0.5),
+      inset 0 0 1px 1px rgba(255, 255, 255, 0.04);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --tq-bg: #09090b;
+  --tq-card: #18181b;
+  --tq-glass: rgba(24, 24, 27, 0.8);
+  --tq-fg: rgba(250, 250, 250, 0.92);
+  --tq-fg-secondary: rgba(250, 250, 250, 0.64);
+  --tq-fg-disabled: rgba(250, 250, 250, 0.4);
+  --tq-destructive: #ff6467;
+  --tq-holo: rgba(255, 255, 255, 0.06);
+  --tq-stroke: rgba(255, 255, 255, 0.1);
+  --tq-dim: rgba(0, 0, 0, 0.4);
+  --tq-scrim: rgba(0, 0, 0, 0.4);
+  --tq-toast: rgba(250, 250, 250, 0.92);
+  --tq-on-toast: #09090b;
+  --tq-shadow: 0 0 1px 1px var(--tq-stroke), 0 0 20px 1px rgba(0, 0, 0, 0.5),
+    inset 0 0 1px 1px rgba(255, 255, 255, 0.04);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--tq-bg);
+  --color-card: var(--tq-card);
+  --color-glass: var(--tq-glass);
+  --color-fg: var(--tq-fg);
+  --color-fg-secondary: var(--tq-fg-secondary);
+  --color-fg-disabled: var(--tq-fg-disabled);
+  --color-on-accent: var(--tq-on-accent);
+  --color-accent: var(--tq-accent);
+  --color-destructive: var(--tq-destructive);
+  --color-holo: var(--tq-holo);
+  --color-stroke: var(--tq-stroke);
+  --color-scrim: var(--tq-scrim);
+  --color-toast: var(--tq-toast);
+  --color-on-toast: var(--tq-on-toast);
+  --shadow-tq: var(--tq-shadow);
+  --font-sans: "Geist", -apple-system, "SF Pro Text", "Segoe UI", Helvetica,
+    Arial, sans-serif;
+  --font-digits: "Roboto Flex", "Geist", -apple-system, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--tq-bg);
+  color: var(--tq-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 2px solid var(--tq-fg);
+  outline-offset: 2px;
+}
+
+/* Material Symbols (only the icons listed in index.html are downloaded) */
+.ms {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: "liga";
+  font-variation-settings: "FILL" 0, "wght" 280, "GRAD" 0, "opsz" 28;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.ms-fill {
+  font-variation-settings: "FILL" 1, "wght" 280, "GRAD" 0, "opsz" 28;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

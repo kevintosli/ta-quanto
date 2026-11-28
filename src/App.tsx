@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { BottomNav, type Tab } from "./components/BottomNav";
 import { Toasts } from "./components/Toasts";
 import { useIsPhone } from "./lib/useIsPhone";
+import { useVisualViewport } from "./lib/useVisualViewport";
 import { CartScreen } from "./screens/CartScreen";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
@@ -22,6 +23,7 @@ const tabFromHash = (): Tab => {
 
 export function App() {
   const phone = useIsPhone();
+  useVisualViewport();
   const { state } = useStore();
   const reduce = useReducedMotion();
   const [tab, setTab] = useState<Tab>(tabFromHash);

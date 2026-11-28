@@ -92,40 +92,52 @@ body {
   inset: 0;
   overflow: hidden;
 }
+
+/* --app-top / --app-height follow window.visualViewport (see
+   src/lib/useVisualViewport.ts): when the iPhone keyboard opens, the app
+   shrinks to the area above it instead of being covered by it. */
 #root {
-  height: 100%;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--app-top, 0px);
+  height: var(--app-height, 100%);
 }
 
-/* App feel: no text selection, long-press callouts or dragging anywhere,
-   except inside text fields. */
-* {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-user-drag: none;
-}
-input,
-textarea,
-[contenteditable="true"] {
-  -webkit-user-select: text;
-  user-select: text;
-}
-body {
-  margin: 0;
-  background: var(--tq-bg);
-  color: var(--tq-fg);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior: none;
-}
-button {
-  cursor: pointer;
-  touch-action: manipulation;
-}
-:focus-visible {
-  outline: 2px solid var(--tq-fg);
-  outline-offset: 2px;
+/* Element defaults live in the base layer, so utility classes (like the
+   name field's outline-none) can still override them. */
+@layer base {
+  /* App feel: no text selection, long-press callouts or dragging anywhere,
+     except inside text fields. */
+  * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  body {
+    margin: 0;
+    background: var(--tq-bg);
+    color: var(--tq-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 2px solid var(--tq-fg);
+    outline-offset: 2px;
+  }
 }
 
 /* Material Symbols (only the icons listed in index.html are downloaded) */

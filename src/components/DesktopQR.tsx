@@ -13,7 +13,7 @@ export function DesktopQR() {
   }, []);
   return (
     <main className="flex h-full flex-col items-center justify-center gap-6 px-6 text-center">
-      {src && <img src={src} alt="Código QR com o endereço do Tá Quanto" className="size-56 rounded-3xl shadow-tq" />}
+      {src && <img draggable={false} src={src} alt="Código QR com o endereço do Tá Quanto" className="size-56 rounded-3xl shadow-tq" />}
       <h1 className="max-w-md text-xl font-semibold">
         Escaneie o código com a câmera do seu celular para abrir o Tá Quanto
       </h1>

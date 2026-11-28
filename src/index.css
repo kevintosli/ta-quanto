@@ -84,10 +84,31 @@
   --font-digits: "Roboto Flex", "Geist", -apple-system, sans-serif;
 }
 
+/* The page itself never scrolls or bounces: only the lists inside do,
+   so the header, keypad and tabs stay fixed in place. */
 html,
-body,
+body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
 #root {
   height: 100%;
+}
+
+/* App feel: no text selection, long-press callouts or dragging anywhere,
+   except inside text fields. */
+* {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
 }
 body {
   margin: 0;

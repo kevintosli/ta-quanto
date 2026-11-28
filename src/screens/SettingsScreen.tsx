@@ -36,8 +36,9 @@ export function SettingsScreen() {
   }, [confirmClear]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-8">
+    <div className="flex min-h-0 flex-1 flex-col">
       <ScreenHeader title="Ajustes" />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 pb-8">
 
       <Section title="Aparência">
         <div role="radiogroup" aria-label="Tema" className="relative">
@@ -136,6 +137,7 @@ export function SettingsScreen() {
       <Section title="Sobre">
         <div className="flex items-center gap-4 px-3 py-2">
           <img
+            draggable={false}
             src={`${import.meta.env.BASE_URL}img/icons/android-chrome-192x192.png`}
             alt=""
             className="size-14 rounded-2xl"
@@ -146,6 +148,7 @@ export function SettingsScreen() {
           </div>
         </div>
       </Section>
+      </div>
     </div>
   );
 }

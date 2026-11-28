@@ -4,6 +4,9 @@ import { App } from "./App";
 import { StoreProvider } from "./state/store";
 import "./index.css";
 
+// Nothing in the app can be dragged (images, links, text)
+document.addEventListener("dragstart", (event) => event.preventDefault());
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <StoreProvider>

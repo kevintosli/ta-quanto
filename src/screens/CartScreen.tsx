@@ -93,25 +93,27 @@ export function CartScreen({ typing, onTyping }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
+      {cart.length > 0 && (
+        <header
+          className="flex items-center justify-between gap-3 px-5 pb-4"
+          style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
+        >
+          <h1 className="text-[34px] leading-[1.3] font-semibold [font-feature-settings:'ss02'_1]">
+            Carrinho
+          </h1>
+          <div className="flex min-w-0 flex-col items-end px-1 text-right" aria-live="polite">
+            <span className="tabular -mb-1 text-2xl leading-[1.3] font-semibold whitespace-nowrap">
+              {formatBRL(total)}
+            </span>
+            <span className="text-sm leading-[1.4] text-fg-secondary">
+              {count} {count === 1 ? "produto" : "produtos"}
+            </span>
+          </div>
+        </header>
+      )}
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 pb-4">
         {cart.length > 0 ? (
           <>
-            <header
-              className="flex items-center justify-between gap-3 px-5 pb-4"
-              style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
-            >
-              <h1 className="text-[34px] leading-[1.3] font-semibold [font-feature-settings:'ss02'_1]">
-                Carrinho
-              </h1>
-              <div className="flex min-w-0 flex-col items-end px-1 text-right" aria-live="polite">
-                <span className="tabular -mb-1 text-2xl leading-[1.3] font-semibold whitespace-nowrap">
-                  {formatBRL(total)}
-                </span>
-                <span className="text-sm leading-[1.4] text-fg-secondary">
-                  {count} {count === 1 ? "produto" : "produtos"}
-                </span>
-              </div>
-            </header>
             <CartList items={cart} selectedId={selectedId} onSelect={select} />
             <p className="mx-5 mt-3 text-center text-sm text-fg-disabled">
               Toque em um produto para editar ou remover

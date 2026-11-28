@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Official Geist (vercel/geist-font, SIL OFL — see public/fonts), trimmed
+   to Latin. Unlike the Google Fonts build it keeps the stylistic sets,
+   e.g. ss02 (alternate "a") used by the titles in the Figma design. */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Tá Quanto tokens — light theme from the Figma file "TáQuanto";
    dark theme derived from the same zinc scale. */
 :root {

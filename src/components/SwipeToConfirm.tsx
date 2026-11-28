@@ -52,7 +52,7 @@ export function SwipeToConfirm({ label, icon = "delete", onConfirm, onTap }: Pro
     >
       <motion.span
         aria-hidden
-        className="absolute inset-y-0 left-0 bg-destructive"
+        className="absolute inset-y-0 left-0 rounded-full bg-destructive"
         style={{ width: fill, opacity: fillOpacity }}
       />
       <motion.span

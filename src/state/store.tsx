@@ -92,6 +92,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (sound) primeTick();
   }, [sound]);
 
+  // Unlock audio on any touch, anywhere: iOS only allows it from the end of
+  // a touch or a click, which the quantity drag alone may never produce.
+  useEffect(() => {
+    if (!sound) return;
+    const unlock = () => primeTick();
+    const events = ["touchend", "pointerup", "click", "keydown"] as const;
+    events.forEach((type) => window.addEventListener(type, unlock, { capture: true, passive: true }));
+    return () => events.forEach((type) => window.removeEventListener(type, unlock, { capture: true }));
+  }, [sound]);
+
   const value = useMemo(
     () => ({ state, dispatch, toast, notify, dismiss, undo, vibrate, step, primeStep }),
     [state, toast, notify, dismiss, undo, vibrate, step, primeStep]

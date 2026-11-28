@@ -1,41 +1,25 @@
 // A short, low "tock" for the quantity drum, synthesized with Web Audio so
 // there is no file to download. Think of a quartz wall clock: a soft
 // mechanical click and a round ~250 Hz body that fades quickly.
-//
-// Loudness: a website can't read or set the phone's volume, so the limit is
-// applied to the signal itself. Every tick passes through a brick-wall
-// limiter that never lets the output exceed MAX_LEVEL of full scale, i.e.
-// never louder than 30% of whatever volume the phone is set to, even when
-// several ticks overlap during a fast drag.
 
-/** Highest output level, as a fraction of full scale (0.3 = 30%). */
-export const MAX_LEVEL = 0.3;
+/** Overall loudness of the tick (1 = full scale at the peak). */
+export const LEVEL = 0.82;
 /** Pitch of the tick, in hertz. */
 export const PITCH = 250;
 
 let ctx: AudioContext | null = null;
 let output: AudioNode | null = null;
 let noise: AudioBuffer | null = null;
+let unlocked = false;
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
-/** Curve that passes the signal through but clips it at ±MAX_LEVEL. */
-export function limiterCurve(size = 2049): Float32Array<ArrayBuffer> {
-  const curve = new Float32Array(new ArrayBuffer(size * 4));
-  for (let i = 0; i < size; i++) {
-    const x = (i / (size - 1)) * 2 - 1;
-    curve[i] = Math.max(-MAX_LEVEL, Math.min(MAX_LEVEL, x));
-  }
-  return curve;
-}
-
-/** Build the shared output chain: ticks → limiter → speakers. */
+/** Shared output: ticks → master volume → speakers. */
 export function buildOutput(context: BaseAudioContext): AudioNode {
-  const limiter = context.createWaveShaper();
-  limiter.curve = limiterCurve();
-  limiter.oversample = "4x"; // smooth any clipping
-  limiter.connect(context.destination);
-  return limiter;
+  const master = context.createGain();
+  master.gain.value = LEVEL;
+  master.connect(context.destination);
+  return master;
 }
 
 /** Schedule one tick at `when` on any audio context (live or offline). */
@@ -51,13 +35,13 @@ export function scheduleTick(
   const pitch = PITCH * (1 + (Math.random() - 0.5) * 0.03);
   const body = context.createGain();
   body.gain.setValueAtTime(0.0001, when);
-  body.gain.exponentialRampToValueAtTime(0.2, when + 0.003);
+  body.gain.exponentialRampToValueAtTime(0.75, when + 0.003);
   body.gain.exponentialRampToValueAtTime(0.0001, when + 0.07);
   body.connect(out);
 
   for (const [multiple, level] of [
     [1, 1],
-    [2, 0.45],
+    [2, 0.7],
   ] as const) {
     const osc = context.createOscillator();
     osc.type = "sine";
@@ -79,7 +63,7 @@ export function scheduleTick(
   filter.frequency.value = 1800;
   filter.Q.value = 1;
   const clickGain = context.createGain();
-  clickGain.gain.setValueAtTime(0.06, when);
+  clickGain.gain.setValueAtTime(0.25, when);
   clickGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.008);
   source.connect(filter).connect(clickGain).connect(out);
   source.start(when);
@@ -94,7 +78,9 @@ export function makeClick(context: BaseAudioContext): AudioBuffer {
 }
 
 /**
- * Browsers only allow sound after a touch, so call this from a pointerdown.
+ * Browsers only allow sound after a touch. iOS counts the end of a touch
+ * (touchend / pointerup / click), not its start, so the store calls this on
+ * every such event; it is cheap once audio is running.
  * Creating the context early also avoids a delay on the first tick.
  */
 export function primeTick() {
@@ -106,6 +92,15 @@ export function primeTick() {
     noise = makeClick(ctx);
   }
   if (ctx.state === "suspended") void ctx.resume();
+  if (!unlocked) {
+    // iOS only enables Web Audio after something actually plays inside a
+    // user gesture: play one silent sample once.
+    const silent = ctx.createBufferSource();
+    silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    silent.connect(ctx.destination);
+    silent.start(0);
+    unlocked = true;
+  }
 }
 
 /** Play one tick (no-op until primeTick ran after a touch). */

@@ -17,7 +17,7 @@ type Props = {
 };
 
 export function CartScreen({ typing, onTyping, onDockHeight }: Props) {
-  const { state, dispatch, notify, step, primeStep } = useStore();
+  const { state, dispatch, notify, step, key, primeStep } = useStore();
   const cart = state.cart;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -157,11 +157,17 @@ export function CartScreen({ typing, onTyping, onDockHeight }: Props) {
         units={units}
         onUnits={setUnits}
         onDigit={(digit) => {
+          primeStep();
+          key();
           const next = typeDigit(priceCents, digit);
           if (next === null) notify({ kind: "alert", text: "Esse é o maior preço que dá para digitar" });
           else setPriceCents(next);
         }}
-        onErase={() => setPriceCents(eraseDigit(priceCents))}
+        onErase={() => {
+          primeStep();
+          key();
+          setPriceCents(eraseDigit(priceCents));
+        }}
         onClose={() => {
           // ✕ discards what was typed (or cancels the edit) and closes the pad
           reset();

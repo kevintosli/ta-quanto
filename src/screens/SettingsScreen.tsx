@@ -5,7 +5,7 @@ import { Icon } from "../components/Icon";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useStore } from "../state/store";
 import type { Theme } from "../state/types";
-import { primeTick, tick } from "../lib/tick";
+import { keyClick, primeTick, tick } from "../lib/tick";
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "system", label: "Automático" },
@@ -87,15 +87,16 @@ export function SettingsScreen() {
         />
         <Toggle
           icon="music_note"
-          label="Som ao ajustar a quantidade"
-          note="Um tique baixinho a cada número"
+          label="Sons do teclado e da quantidade"
+          note="Clique nas teclas e um tique a cada número"
           checked={sound}
           onChange={(on) => {
             dispatch({ type: "settings", settings: { sound: on } });
             if (on) {
               // Let people hear what they just turned on
               primeTick();
-              window.setTimeout(() => tick(), 60);
+              window.setTimeout(() => keyClick(), 60);
+              window.setTimeout(() => tick(), 260);
             }
           }}
         />

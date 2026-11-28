@@ -108,3 +108,45 @@ export function tick() {
   if (!ctx || !output || !noise || ctx.state !== "running") return;
   scheduleTick(ctx, output, noise, ctx.currentTime);
 }
+
+/**
+ * Key click for the number pad: a short, dry "tock" like a phone keyboard.
+ * No tonal body (unlike the quantity tick): a band-passed noise burst for
+ * the click plus a very short mid-high knock so it has some weight.
+ */
+export function scheduleKeyClick(
+  context: BaseAudioContext,
+  out: AudioNode,
+  click: AudioBuffer,
+  when: number
+) {
+  const source = context.createBufferSource();
+  source.buffer = click;
+  const filter = context.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 3200 * (1 + (Math.random() - 0.5) * 0.06);
+  filter.Q.value = 0.9;
+  const clickGain = context.createGain();
+  clickGain.gain.setValueAtTime(0.95, when);
+  clickGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.012);
+  source.connect(filter).connect(clickGain).connect(out);
+  source.start(when);
+
+  const knock = context.createOscillator();
+  knock.type = "triangle";
+  knock.frequency.setValueAtTime(1100, when);
+  knock.frequency.exponentialRampToValueAtTime(700, when + 0.02);
+  const knockGain = context.createGain();
+  knockGain.gain.setValueAtTime(0.0001, when);
+  knockGain.gain.exponentialRampToValueAtTime(0.7, when + 0.001);
+  knockGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.025);
+  knock.connect(knockGain).connect(out);
+  knock.start(when);
+  knock.stop(when + 0.03);
+}
+
+/** Play one key click (no-op until audio was unlocked by a touch). */
+export function keyClick() {
+  if (!ctx || !output || !noise || ctx.state !== "running") return;
+  scheduleKeyClick(ctx, output, noise, ctx.currentTime);
+}

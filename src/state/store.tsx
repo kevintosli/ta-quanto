@@ -11,7 +11,7 @@ import {
 } from "react";
 import { reducer, type Action } from "./reducer";
 import { loadState, saveCart, saveHistory, saveSettings } from "./storage";
-import { primeTick, tick } from "../lib/tick";
+import { keyClick, primeTick, tick } from "../lib/tick";
 import type { State } from "./types";
 
 export type ToastKind = "info" | "success" | "alert";
@@ -33,6 +33,8 @@ type Store = {
   vibrate: (ms?: number) => void;
   /** Feedback for one step of the quantity: tick sound and/or vibration. */
   step: () => void;
+  /** Feedback for a number pad key: click sound. */
+  key: () => void;
   /** Unlock audio; call from a touch before the first step. */
   primeStep: () => void;
 };
@@ -88,6 +90,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (sound) tick();
     vibrate(5);
   }, [sound, vibrate]);
+  const key = useCallback(() => {
+    if (sound) keyClick();
+  }, [sound]);
   const primeStep = useCallback(() => {
     if (sound) primeTick();
   }, [sound]);
@@ -103,8 +108,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [sound]);
 
   const value = useMemo(
-    () => ({ state, dispatch, toast, notify, dismiss, undo, vibrate, step, primeStep }),
-    [state, toast, notify, dismiss, undo, vibrate, step, primeStep]
+    () => ({ state, dispatch, toast, notify, dismiss, undo, vibrate, step, key, primeStep }),
+    [state, toast, notify, dismiss, undo, vibrate, step, key, primeStep]
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -91,7 +91,9 @@ export function primeTick() {
     output = buildOutput(ctx);
     noise = makeClick(ctx);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  // "suspended" before the first touch; "interrupted" on iOS after a call,
+  // a notification sound, locking the screen or switching apps
+  if (ctx.state !== "running") void ctx.resume().catch(() => {});
   if (!unlocked) {
     // iOS only enables Web Audio after something actually plays inside a
     // user gesture: play one silent sample once.

@@ -20,6 +20,7 @@ export function CartScreen({ typing, onTyping }: Props) {
   const [name, setName] = useState("");
   const [priceCents, setPriceCents] = useState(0);
   const [units, setUnits] = useState(MIN_UNITS);
+  const [padOpen, setPadOpen] = useState(true);
   const scroller = useRef<HTMLDivElement>(null);
   const previousLength = useRef(cart.length);
 
@@ -50,6 +51,7 @@ export function CartScreen({ typing, onTyping }: Props) {
     const item = cart.find((i) => i.id === id);
     if (!item) return;
     setSelectedId(id);
+    setPadOpen(true);
     setName(item.name);
     setPriceCents(item.priceCents);
     setUnits(item.units);
@@ -150,7 +152,13 @@ export function CartScreen({ typing, onTyping }: Props) {
           else setPriceCents(next);
         }}
         onErase={() => setPriceCents(eraseDigit(priceCents))}
-        onClose={reset}
+        onClose={() => {
+          // ✕ discards what was typed (or cancels the edit) and closes the pad
+          reset();
+          setPadOpen(false);
+        }}
+        padOpen={padOpen}
+        onOpenPad={() => setPadOpen(true)}
         onConfirm={confirm}
         onDelete={remove}
         typing={typing}

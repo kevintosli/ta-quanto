@@ -15,6 +15,9 @@ type Props = {
   onDigit: (digit: number) => void;
   onErase: () => void;
   onClose: () => void;
+  /** Number pad shown (✕ closes it; the pad button or the price opens it). */
+  padOpen: boolean;
+  onOpenPad: () => void;
   onConfirm: () => void;
   onDelete: () => void;
   /** The phone keyboard is open for the name: hide the number pad. */
@@ -49,7 +52,7 @@ const key =
   "flex touch-manipulation items-center justify-center rounded-full transition-colors duration-100 active:bg-holo active:duration-0";
 
 export function Keypad(props: Props) {
-  const { editing, name, priceCents, units, typing } = props;
+  const { editing, name, priceCents, units, typing, padOpen } = props;
   const input = useRef<HTMLInputElement>(null);
   const [locked, setLocked] = useState(false);
   // Clip only during the show/hide animation, so the card shadow isn't cut
@@ -82,11 +85,23 @@ export function Keypad(props: Props) {
           type="button"
           tapScale={0.92}
           className={roundButton}
-          aria-label={editing ? "Cancelar edição" : "Limpar valores digitados"}
-          title={editing ? "Cancelar edição" : "Limpar"}
-          onClick={props.onClose}
+          aria-label={padOpen ? "Fechar teclado numérico" : "Abrir teclado numérico"}
+          aria-expanded={padOpen}
+          title={padOpen ? "Fechar teclado" : "Abrir teclado"}
+          onClick={padOpen ? props.onClose : props.onOpenPad}
         >
-          <Icon name="close" grade={150} />
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={padOpen ? "close" : "dialpad"}
+              className="flex"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, rotate: -90, scale: 0.6 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, rotate: 90, scale: 0.6 }}
+              transition={{ type: "spring", stiffness: 500, damping: 32 }}
+            >
+              <Icon name={padOpen ? "close" : "dialpad"} grade={150} />
+            </motion.span>
+          </AnimatePresence>
         </Button>
 
         <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[44px] bg-card p-1 shadow-tq">
@@ -134,15 +149,19 @@ export function Keypad(props: Props) {
             data-form-type="other"
             className="min-w-0 flex-1 truncate bg-transparent text-base leading-relaxed text-fg outline-none"
           />
-          <div
-            className={`tabular flex shrink-0 gap-1 px-2 text-base leading-relaxed whitespace-nowrap ${
+          <button
+            type="button"
+            tabIndex={padOpen ? -1 : 0}
+            aria-label={`Preço R$ ${formatAmount(priceCents)}${padOpen ? "" : ". Toque para digitar"}`}
+            onClick={props.onOpenPad}
+            className={`tabular flex h-12 shrink-0 items-center gap-1 rounded-full px-2 text-base leading-relaxed whitespace-nowrap ${
               priceCents === 0 ? "text-fg-disabled" : "text-fg"
             }`}
             aria-live="polite"
           >
             <span>R$</span>
             <span>{formatAmount(priceCents)}</span>
-          </div>
+          </button>
         </div>
 
         <Button
@@ -159,7 +178,7 @@ export function Keypad(props: Props) {
 
       {/* Number pad, hidden while the phone keyboard is open */}
       <AnimatePresence initial={false}>
-        {!typing && (
+        {padOpen && !typing && (
           <motion.div
             key="pad"
             initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}

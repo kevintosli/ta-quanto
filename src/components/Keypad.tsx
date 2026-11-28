@@ -46,8 +46,9 @@ function onPress(action: () => void) {
   };
 }
 
-const roundButton =
-  "flex size-14 shrink-0 items-center justify-center rounded-full bg-card text-fg shadow-tq";
+// Frosted glass, like iOS: the list shows through, blurred
+const glass = "bg-glass shadow-tq backdrop-blur-xl backdrop-saturate-150";
+const roundButton = `flex size-14 shrink-0 items-center justify-center rounded-full text-fg ${glass}`;
 const key =
   "flex touch-manipulation items-center justify-center rounded-full transition-colors duration-100 active:bg-holo active:duration-0";
 
@@ -104,7 +105,7 @@ export function Keypad(props: Props) {
           </AnimatePresence>
         </Button>
 
-        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[44px] bg-card p-1 shadow-tq">
+        <div className={`flex min-w-0 flex-1 items-center gap-1 rounded-[44px] p-1 ${glass}`}>
           <button
             type="button"
             className="flex size-12 shrink-0 items-center justify-center rounded-full text-fg active:bg-holo"
@@ -189,7 +190,7 @@ export function Keypad(props: Props) {
             onAnimationComplete={() => setPadMoving(false)}
             style={{ overflow: padMoving ? "hidden" : "visible" }}
           >
-            <div className="rounded-[44px] bg-card p-3 shadow-tq">
+            <div className={`rounded-[44px] p-3 ${glass}`}>
               <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_48px] grid-rows-[repeat(4,var(--key-h))] gap-2 [--key-h:48px] [@media(max-height:640px)]:[--key-h:40px]">
                 <QuantityDrum
                   value={units}

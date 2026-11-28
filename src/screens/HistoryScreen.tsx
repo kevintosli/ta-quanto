@@ -38,7 +38,9 @@ export function HistoryScreen({ onReused }: { onReused: () => void }) {
           )
         }
       />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        style={{ paddingBottom: "calc(var(--nav-h) + 24px)" }}
+      >
       {history.length === 0 ? (
         <div className="flex flex-col items-center px-8 pt-16 text-center">
           <div className="mb-4 flex size-20 items-center justify-center rounded-full bg-card shadow-tq">

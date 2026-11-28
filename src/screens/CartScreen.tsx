@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { Keypad } from "../components/Keypad";
 import { SwipeToConfirm } from "../components/SwipeToConfirm";
 import { eraseDigit, formatBRL, typeDigit } from "../lib/money";
+import { useHeight } from "../lib/useHeight";
 import { useStore } from "../state/store";
 import { cartTotal, cartUnits, MIN_UNITS } from "../state/types";
 
@@ -11,9 +12,11 @@ type Props = {
   /** The phone keyboard is open for the product name. */
   onTyping: (typing: boolean) => void;
   typing: boolean;
+  /** Height of the floating keypad, for the list's bottom padding. */
+  onDockHeight: (height: number) => void;
 };
 
-export function CartScreen({ typing, onTyping }: Props) {
+export function CartScreen({ typing, onTyping, onDockHeight }: Props) {
   const { state, dispatch, notify, step, primeStep } = useStore();
   const cart = state.cart;
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -21,6 +24,7 @@ export function CartScreen({ typing, onTyping }: Props) {
   const [priceCents, setPriceCents] = useState(0);
   const [units, setUnits] = useState(MIN_UNITS);
   const [padOpen, setPadOpen] = useState(true);
+  const dock = useHeight<HTMLDivElement>(onDockHeight);
   const scroller = useRef<HTMLDivElement>(null);
   const previousLength = useRef(cart.length);
 
@@ -113,7 +117,11 @@ export function CartScreen({ typing, onTyping }: Props) {
           </div>
         </header>
       )}
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 pb-4">
+      <div
+        ref={scroller}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1"
+        style={{ paddingBottom: "calc(var(--dock-h) + var(--nav-h) + 16px)" }}
+      >
         {cart.length > 0 ? (
           <>
             <CartList items={cart} selectedId={selectedId} onSelect={select} />
@@ -139,6 +147,8 @@ export function CartScreen({ typing, onTyping }: Props) {
         )}
       </div>
 
+      {/* The keypad floats over the list, right above the tabs */}
+      <div ref={dock} className="absolute inset-x-0" style={{ bottom: "var(--nav-h)" }}>
       <Keypad
         editing={!!selectedId}
         name={name}
@@ -167,6 +177,7 @@ export function CartScreen({ typing, onTyping }: Props) {
         onStep={step}
         onPrime={primeStep}
       />
+      </div>
     </div>
   );
 }

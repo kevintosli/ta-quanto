@@ -5,7 +5,8 @@
 :root {
   --tq-bg: #f4f4f5;
   --tq-card: #fafafa;
-  --tq-glass: rgba(250, 250, 250, 0.8);
+  --tq-glass: rgba(250, 250, 250, 0.68);
+  --tq-scrim-soft: rgba(244, 244, 245, 0.35);
   --tq-fg: rgba(9, 9, 11, 0.88);
   --tq-fg-secondary: rgba(9, 9, 11, 0.64);
   --tq-fg-disabled: rgba(9, 9, 11, 0.44);
@@ -28,7 +29,8 @@
   :root:not([data-theme="light"]) {
     --tq-bg: #09090b;
     --tq-card: #18181b;
-    --tq-glass: rgba(24, 24, 27, 0.8);
+    --tq-glass: rgba(24, 24, 27, 0.68);
+    --tq-scrim-soft: rgba(9, 9, 11, 0.35);
     --tq-fg: rgba(250, 250, 250, 0.92);
     --tq-fg-secondary: rgba(250, 250, 250, 0.64);
     --tq-fg-disabled: rgba(250, 250, 250, 0.4);
@@ -47,7 +49,8 @@
 :root[data-theme="dark"] {
   --tq-bg: #09090b;
   --tq-card: #18181b;
-  --tq-glass: rgba(24, 24, 27, 0.8);
+  --tq-glass: rgba(24, 24, 27, 0.68);
+  --tq-scrim-soft: rgba(9, 9, 11, 0.35);
   --tq-fg: rgba(250, 250, 250, 0.92);
   --tq-fg-secondary: rgba(250, 250, 250, 0.64);
   --tq-fg-disabled: rgba(250, 250, 250, 0.4);

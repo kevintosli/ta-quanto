@@ -39,7 +39,9 @@ export function SettingsScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ScreenHeader title="Ajustes" />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1"
+        style={{ paddingBottom: "calc(var(--nav-h) + 32px)" }}
+      >
 
       <Section title="Aparência">
         <div role="radiogroup" aria-label="Tema" className="relative">

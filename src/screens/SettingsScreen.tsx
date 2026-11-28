@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useStore } from "../state/store";
 import type { Theme } from "../state/types";
+import { primeTick, tick } from "../lib/tick";
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "system", label: "Automático" },
@@ -25,7 +26,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function SettingsScreen() {
   const { state, dispatch, notify, vibrate } = useStore();
-  const { theme, haptics } = state.settings;
+  const { theme, haptics, sound } = state.settings;
   const [confirmClear, setConfirmClear] = useState(false);
 
   // The "delete history" confirmation expires after a few seconds
@@ -71,35 +72,31 @@ export function SettingsScreen() {
         </div>
       </Section>
 
-      <Section title="Toque">
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-full px-3">
-          <Icon name="vibration" size={24} />
-          <span className="flex-1">
-            <span className="block text-base">Vibrar ao ajustar a quantidade</span>
-            {!canVibrate && (
-              <span className="block text-xs text-fg-disabled">Este aparelho não vibra pelo navegador</span>
-            )}
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={haptics}
-            aria-label="Vibrar ao ajustar a quantidade"
-            onClick={() => {
-              dispatch({ type: "settings", settings: { haptics: !haptics } });
-              if (!haptics && canVibrate) navigator.vibrate(15);
-            }}
-            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-              haptics ? "bg-accent" : "bg-holo ring-1 ring-stroke ring-inset"
-            }`}
-          >
-            <motion.span
-              className="absolute top-1 left-1 size-5 rounded-full bg-card shadow-tq"
-              animate={{ x: haptics ? 20 : 0 }}
-              transition={{ type: "spring", stiffness: 600, damping: 36 }}
-            />
-          </button>
-        </label>
+      <Section title="Toque e som">
+        <Toggle
+          icon="vibration"
+          label="Vibrar ao ajustar a quantidade"
+          note={canVibrate ? undefined : "Este aparelho não vibra pelo navegador"}
+          checked={haptics}
+          onChange={(on) => {
+            dispatch({ type: "settings", settings: { haptics: on } });
+            if (on && canVibrate) navigator.vibrate(15);
+          }}
+        />
+        <Toggle
+          icon="music_note"
+          label="Som ao ajustar a quantidade"
+          note="Um tique baixinho a cada número"
+          checked={sound}
+          onChange={(on) => {
+            dispatch({ type: "settings", settings: { sound: on } });
+            if (on) {
+              // Let people hear what they just turned on
+              primeTick();
+              window.setTimeout(() => tick(), 60);
+            }
+          }}
+        />
       </Section>
 
       <Section title="Dados">
@@ -150,5 +147,43 @@ export function SettingsScreen() {
       </Section>
       </div>
     </div>
+  );
+}
+
+type ToggleProps = {
+  icon: string;
+  label: string;
+  note?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+};
+
+function Toggle({ icon, label, note, checked, onChange }: ToggleProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-11 w-full items-center gap-3 rounded-full px-3 py-1 text-left active:bg-holo"
+    >
+      <Icon name={icon} size={24} />
+      <span className="flex-1">
+        <span className="block text-base">{label}</span>
+        {note && <span className="block text-xs text-fg-disabled">{note}</span>}
+      </span>
+      <span
+        aria-hidden
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+          checked ? "bg-accent" : "bg-holo ring-1 ring-stroke ring-inset"
+        }`}
+      >
+        <motion.span
+          className="absolute top-1 left-1 size-5 rounded-full bg-card shadow-tq"
+          animate={{ x: checked ? 20 : 0 }}
+          transition={{ type: "spring", stiffness: 600, damping: 36 }}
+        />
+      </span>
+    </button>
   );
 }

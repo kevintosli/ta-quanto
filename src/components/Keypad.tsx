@@ -21,7 +21,8 @@ type Props = {
   typing: boolean;
   onTyping: (typing: boolean) => void;
   onUnitsLimit: (which: "min" | "max") => void;
-  vibrate: () => void;
+  onStep: () => void;
+  onPrime: () => void;
 };
 
 const roundButton =
@@ -147,7 +148,8 @@ export function Keypad(props: Props) {
                   onChange={props.onUnits}
                   onDragging={setLocked}
                   onLimit={props.onUnitsLimit}
-                  vibrate={props.vibrate}
+                  onStep={props.onStep}
+                  onPrime={props.onPrime}
                 />
                 {[7, 8, 9, 4, 5, 6, 1, 2, 3].map((digit) => (
                   <button

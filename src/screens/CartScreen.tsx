@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function CartScreen({ typing, onTyping }: Props) {
-  const { state, dispatch, notify, vibrate } = useStore();
+  const { state, dispatch, notify, step, primeStep } = useStore();
   const cart = state.cart;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -156,7 +156,8 @@ export function CartScreen({ typing, onTyping }: Props) {
         typing={typing}
         onTyping={onTyping}
         onUnitsLimit={() => notify({ kind: "alert", text: "A quantidade máxima é 99" })}
-        vibrate={() => vibrate(5)}
+        onStep={step}
+        onPrime={primeStep}
       />
     </div>
   );

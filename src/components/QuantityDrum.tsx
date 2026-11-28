@@ -11,14 +11,17 @@ type Props = {
   /** Tell the parent to lock the rest of the screen while dragging. */
   onDragging: (dragging: boolean) => void;
   onLimit: (which: "min" | "max") => void;
-  vibrate: () => void;
+  /** Feedback for each step (tick sound / vibration). */
+  onStep: () => void;
+  /** Unlock audio on the first touch. */
+  onPrime: () => void;
 };
 
 /**
  * Quantity picker: the bar stays still and the numbers roll inside it.
  * Pulling down brings the next larger number in from the top.
  */
-export function QuantityDrum({ value, onChange, onDragging, onLimit, vibrate }: Props) {
+export function QuantityDrum({ value, onChange, onDragging, onLimit, onStep, onPrime }: Props) {
   const [offset, setOffset] = useState(0);
   const [rolling, setRolling] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -34,6 +37,7 @@ export function QuantityDrum({ value, onChange, onDragging, onLimit, vibrate }: 
     if (next > MAX_UNITS) return onLimit("max");
     if (next < MIN_UNITS) return;
     onChange(next);
+    onStep();
     // Start where the new number was, then roll it into the middle
     setRolling(false);
     setOffset(-direction * STEP);
@@ -42,6 +46,7 @@ export function QuantityDrum({ value, onChange, onDragging, onLimit, vibrate }: 
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    onPrime();
     drag.current = { pressed: true, active: false, startY: event.clientY, startValue: value, id: event.pointerId, justDragged: false };
   };
 
@@ -66,7 +71,7 @@ export function QuantityDrum({ value, onChange, onDragging, onLimit, vibrate }: 
     setOffset(Math.max(-STEP, Math.min(STEP, rest)));
     if (next !== value) {
       onChange(next);
-      vibrate();
+      onStep();
     }
   };
 

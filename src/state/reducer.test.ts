@@ -6,7 +6,7 @@ import { cartTotal, cartUnits, type State } from "./types";
 const empty: State = {
   cart: [],
   history: [],
-  settings: { theme: "system", haptics: true },
+  settings: { theme: "system", haptics: true, sound: true },
   undo: null,
 };
 const rice = { name: "Arroz", units: 2, priceCents: 1259 };

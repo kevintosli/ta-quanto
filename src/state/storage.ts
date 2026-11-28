@@ -15,7 +15,7 @@ type LegacyItem = {
   selected?: unknown;
 };
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", haptics: true };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", haptics: true, sound: true };
 
 function read<T>(key: string): T | null {
   try {

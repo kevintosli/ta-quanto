@@ -5,13 +5,22 @@ import { Icon } from "../components/Icon";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useStore } from "../state/store";
 import type { Theme } from "../state/types";
-import { keyClick, primeTick, tick } from "../lib/tick";
+import { audioStatus, keyClick, primeTick, tick, type AudioStatus } from "../lib/tick";
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "system", label: "Automático" },
   { value: "light", label: "Claro" },
   { value: "dark", label: "Escuro" },
 ];
+
+const AUDIO_STATUS_TEXT: Record<AudioStatus, string> = {
+  running: "Áudio ativo: você deve ter ouvido um clique e um tique",
+  suspended: "Áudio bloqueado pelo navegador (estado: suspended)",
+  interrupted: "Áudio interrompido pelo sistema (estado: interrupted)",
+  "not-started": "O áudio ainda não foi iniciado",
+  unsupported: "Este navegador não tem suporte a áudio",
+  closed: "Áudio encerrado (estado: closed)",
+};
 
 const canVibrate = typeof navigator !== "undefined" && "vibrate" in navigator;
 
@@ -28,6 +37,7 @@ export function SettingsScreen() {
   const { state, dispatch, notify, vibrate } = useStore();
   const { theme, haptics, sound } = state.settings;
   const [confirmClear, setConfirmClear] = useState(false);
+  const [testStatus, setTestStatus] = useState<AudioStatus | null>(null);
 
   // The "delete history" confirmation expires after a few seconds
   useEffect(() => {
@@ -100,6 +110,28 @@ export function SettingsScreen() {
             }
           }}
         />
+        <button
+          type="button"
+          onClick={() => {
+            primeTick();
+            window.setTimeout(() => {
+              keyClick();
+              window.setTimeout(() => tick(), 220);
+              setTestStatus(audioStatus());
+            }, 80);
+          }}
+          className="mt-1 flex min-h-11 w-full items-center gap-3 rounded-full px-3 text-left active:bg-holo"
+        >
+          <Icon name="volume_up" size={24} />
+          <span className="flex-1">
+            <span className="block text-base">Testar som</span>
+            {testStatus && (
+              <span className="block text-xs text-fg-disabled" role="status">
+                {AUDIO_STATUS_TEXT[testStatus]}
+              </span>
+            )}
+          </span>
+        </button>
       </Section>
 
       <Section title="Dados">

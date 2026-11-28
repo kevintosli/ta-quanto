@@ -10,7 +10,6 @@ export const PITCH = 250;
 let ctx: AudioContext | null = null;
 let output: AudioNode | null = null;
 let noise: AudioBuffer | null = null;
-let unlocked = false;
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -91,18 +90,27 @@ export function primeTick() {
     output = buildOutput(ctx);
     noise = makeClick(ctx);
   }
-  // "suspended" before the first touch; "interrupted" on iOS after a call,
-  // a notification sound, locking the screen or switching apps
-  if (ctx.state !== "running") void ctx.resume().catch(() => {});
-  if (!unlocked) {
-    // iOS only enables Web Audio after something actually plays inside a
-    // user gesture: play one silent sample once.
-    const silent = ctx.createBufferSource();
-    silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
-    silent.connect(ctx.destination);
-    silent.start(0);
-    unlocked = true;
-  }
+  if (ctx.state === "running") return;
+  // Not running yet: "suspended" before a valid gesture, "interrupted" on
+  // iOS after a call, a notification, locking the screen or switching apps.
+  // iOS only starts audio when something plays inside a gesture it accepts
+  // (the end of a touch, not its start), so on every attempt until it runs:
+  // play one silent sample and ask to resume.
+  const silent = ctx.createBufferSource();
+  silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+  silent.connect(ctx.destination);
+  silent.start(0);
+  void ctx.resume().catch(() => {});
+}
+
+export type AudioStatus = "unsupported" | "not-started" | "running" | "suspended" | "interrupted" | "closed";
+
+/** Current state of the sound engine, for the "Testar som" diagnostics. */
+export function audioStatus(): AudioStatus {
+  const AudioCtx = window.AudioContext ?? (window as WebkitWindow).webkitAudioContext;
+  if (!AudioCtx) return "unsupported";
+  if (!ctx) return "not-started";
+  return ctx.state as AudioStatus;
 }
 
 /** Play one tick (no-op until primeTick ran after a touch). */

@@ -1,6 +1,6 @@
 import { Button } from "@animate-ui/react/primitives/buttons/button";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { formatAmount } from "../lib/money";
 import { Icon } from "./Icon";
 import { QuantityDrum } from "./QuantityDrum";
@@ -25,10 +25,28 @@ type Props = {
   onPrime: () => void;
 };
 
+/**
+ * Number keys act the moment the finger touches the screen, not when it
+ * lifts. Keyboard and screen-reader activation still come through click,
+ * which those send with detail === 0 (a pointer click has detail ≥ 1).
+ */
+function onPress(action: () => void) {
+  return {
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) return;
+      event.preventDefault(); // no focus ring or delayed emulated click
+      action();
+    },
+    onClick: (event: MouseEvent<HTMLButtonElement>) => {
+      if (event.detail === 0) action();
+    },
+  };
+}
+
 const roundButton =
   "flex size-14 shrink-0 items-center justify-center rounded-full bg-card text-fg shadow-tq";
 const key =
-  "flex items-center justify-center rounded-full transition-colors duration-100 active:bg-holo";
+  "flex touch-manipulation items-center justify-center rounded-full transition-colors duration-100 active:bg-holo active:duration-0";
 
 export function Keypad(props: Props) {
   const { editing, name, priceCents, units, typing } = props;
@@ -156,7 +174,7 @@ export function Keypad(props: Props) {
                     key={digit}
                     type="button"
                     className={`${key} font-digits text-xl text-fg`}
-                    onClick={() => props.onDigit(digit)}
+                    {...onPress(() => props.onDigit(digit))}
                   >
                     {digit}
                   </button>
@@ -176,7 +194,7 @@ export function Keypad(props: Props) {
                     ·
                   </span>
                 )}
-                <button type="button" className={`${key} font-digits text-xl text-fg`} onClick={() => props.onDigit(0)}>
+                <button type="button" className={`${key} font-digits text-xl text-fg`} {...onPress(() => props.onDigit(0))}>
                   0
                 </button>
                 <button
@@ -184,7 +202,7 @@ export function Keypad(props: Props) {
                   className={`${key} ${priceCents === 0 ? "text-fg-disabled" : "text-fg"}`}
                   aria-label="Apagar último dígito"
                   title="Apagar último dígito"
-                  onClick={props.onErase}
+                  {...onPress(props.onErase)}
                 >
                   <Icon name="backspace" />
                 </button>

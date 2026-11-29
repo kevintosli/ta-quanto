@@ -143,6 +143,29 @@ body {
   font-variation-settings: "FILL" 1, "wght" 280, "GRAD" 0, "opsz" 28;
 }
 
+/* Small controls grow 1.5× while touched, above their neighbours, and
+   spring back when released. Wide ones (rows, cards) don't use it. */
+.tq-press {
+  position: relative;
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25),
+    background-color 100ms;
+}
+.tq-press:active,
+.tq-press[data-pressed] {
+  z-index: 30;
+  transform: scale(1.5);
+  transition:
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tq-press:active,
+  .tq-press[data-pressed] {
+    transform: none;
+  }
+}
+
 /* Text cursor after the typed price */
 @keyframes tq-caret {
   0%, 45% { opacity: 1; }

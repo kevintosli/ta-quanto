@@ -44,8 +44,11 @@ export function QuantityDrum({ value, onChange, onDragging, onLimit, onStep, onP
     requestAnimationFrame(() => requestAnimationFrame(settle));
   };
 
-  const onPointerDown = (event: PointerEvent) => {
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    // Grows 1.5× while touched (see .tq-press); set by hand, since a
+    // touch-none element doesn't reliably get :active on phones
+    event.currentTarget.dataset.pressed = "";
     onPrime();
     drag.current = { pressed: true, active: false, startY: event.clientY, startValue: value, id: event.pointerId, justDragged: false };
   };
@@ -87,6 +90,7 @@ export function QuantityDrum({ value, onChange, onDragging, onLimit, onStep, onP
       onDragging(false);
     }
     d.pressed = false;
+    delete event.currentTarget.dataset.pressed;
     d.active = false;
     settle();
   };
@@ -98,7 +102,7 @@ export function QuantityDrum({ value, onChange, onDragging, onLimit, onStep, onP
     <div
       role="group"
       aria-label="Quantidade: arraste para baixo para aumentar"
-      className={`relative z-[2] col-start-4 row-span-4 row-start-1 flex touch-none flex-col items-center justify-between rounded-full px-1 transition-colors duration-150 select-none ${
+      className={`tq-press z-[2] col-start-4 row-span-4 row-start-1 flex touch-none flex-col items-center justify-between rounded-full px-1 select-none ${
         dragging ? "bg-accent text-on-accent" : "bg-raised text-fg"
       }`}
       onPointerDown={onPointerDown}

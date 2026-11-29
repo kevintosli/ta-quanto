@@ -35,7 +35,7 @@ export function Toasts() {
               <button
                 type="button"
                 onClick={undo}
-                className="ml-1 rounded-full bg-on-toast/15 px-3 py-1 font-semibold"
+                className="tq-press ml-1 rounded-full bg-on-toast/15 px-3 py-1 font-semibold"
               >
                 Desfazer
               </button>

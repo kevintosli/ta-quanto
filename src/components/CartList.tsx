@@ -36,6 +36,11 @@ type Swipe = {
   bg: HTMLElement | null;
 };
 
+/** How long a finger must stay on a row to open its menu. */
+const HOLD_MS = 450;
+/** Moving more than this means scrolling, not holding. */
+const HOLD_SLOP = 8;
+
 const RISE = { type: "spring", stiffness: 360, damping: 30, mass: 0.9 } as const;
 
 /**

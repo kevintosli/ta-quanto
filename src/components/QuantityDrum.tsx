@@ -99,7 +99,7 @@ export function QuantityDrum({ value, onChange, onDragging, onLimit, onStep, onP
       role="group"
       aria-label="Quantidade: arraste para baixo para aumentar"
       className={`relative z-[2] col-start-4 row-span-4 row-start-1 flex touch-none flex-col items-center justify-between rounded-full px-1 transition-colors duration-150 select-none ${
-        dragging ? "bg-accent text-on-accent" : "bg-holo text-fg"
+        dragging ? "bg-accent text-on-accent" : "bg-raised text-fg"
       }`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

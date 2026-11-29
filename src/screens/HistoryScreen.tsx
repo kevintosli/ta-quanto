@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { Icon } from "../components/Icon";
-import { ScreenHeader } from "../components/ScreenHeader";
+import { EmptyCard, HEADER_SPACE, ScreenHeader } from "../components/ScreenHeader";
 import { formatAmount, formatBRL } from "../lib/money";
 import { useStore } from "../state/store";
 import { cartTotal, cartUnits, lineTotal, type Purchase } from "../state/types";
@@ -22,48 +22,38 @@ export function HistoryScreen({ onReused }: { onReused: () => void }) {
   const total = history.reduce((sum, p) => sum + cartTotal(p.items), 0);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col">
       <ScreenHeader
-        title="Histórico"
-        aside={
-          history.length > 0 && (
-            <div className="flex flex-col items-end px-1 text-right">
-              <span className="tabular -mb-1 text-2xl leading-[1.3] font-semibold whitespace-nowrap">
-                {formatBRL(total)}
-              </span>
-              <span className="text-sm leading-[1.4] text-fg-secondary">
-                {history.length} {history.length === 1 ? "compra" : "compras"}
-              </span>
-            </div>
-          )
-        }
+        total={history.length > 0 ? formatBRL(total) : undefined}
+        detail={`${history.length} ${history.length === 1 ? "compra" : "compras"}`}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        style={{ paddingBottom: "calc(var(--nav-h) + 24px)" }}
+      <div
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4"
+        style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
       >
-      {history.length === 0 ? (
-        <div className="flex flex-col items-center px-8 pt-16 text-center">
-          <div className="mb-4 flex size-20 items-center justify-center rounded-full bg-card shadow-tq">
-            <Icon name="history" size={40} />
-          </div>
-          <h2 className="text-xl font-semibold">Nenhuma compra ainda</h2>
-          <p className="mt-1 max-w-72 text-sm text-fg-secondary">
-            Quando você finalizar um carrinho, a compra fica guardada aqui com a data e o total.
-          </p>
-        </div>
-      ) : (
-        <ul className="mx-5 flex flex-col gap-3">
-          {history.map((purchase) => (
-            <PurchaseCard
-              key={purchase.id}
-              purchase={purchase}
-              open={openId === purchase.id}
-              onToggle={() => setOpenId(openId === purchase.id ? null : purchase.id)}
-              onReused={onReused}
-            />
-          ))}
-        </ul>
-      )}
+        {history.length === 0 ? (
+          <EmptyCard>
+            <div className="mb-4 flex size-20 items-center justify-center rounded-full bg-raised">
+              <Icon name="history" size={40} />
+            </div>
+            <h2 className="text-xl font-semibold">Nenhuma compra ainda</h2>
+            <p className="mt-1 max-w-72 text-sm text-fg-secondary">
+              Quando você finalizar um carrinho, a compra fica guardada aqui com a data e o total.
+            </p>
+          </EmptyCard>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {history.map((purchase) => (
+              <PurchaseCard
+                key={purchase.id}
+                purchase={purchase}
+                open={openId === purchase.id}
+                onToggle={() => setOpenId(openId === purchase.id ? null : purchase.id)}
+                onReused={onReused}
+              />
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
@@ -83,7 +73,7 @@ function PurchaseCard({ purchase, open, onToggle, onReused }: CardProps) {
   const detailsId = `purchase-${purchase.id}`;
 
   return (
-    <li className="overflow-hidden rounded-3xl bg-card">
+    <li className="overflow-hidden rounded-[28px] bg-card">
       <button
         type="button"
         aria-expanded={open}
@@ -140,7 +130,7 @@ function PurchaseCard({ purchase, open, onToggle, onReused }: CardProps) {
                 }}
               >
                 <Icon name="add_shopping_cart" size={22} />
-                Usar de novo
+                Reutilizar
               </button>
               <button
                 type="button"

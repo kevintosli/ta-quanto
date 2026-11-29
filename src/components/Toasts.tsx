@@ -10,7 +10,8 @@ export function Toasts() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 top-0 z-[400] flex justify-center px-5"
-      style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" }}
+      // Just below the floating header
+      style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 100px)" }}
       role="status"
       aria-live="polite"
     >

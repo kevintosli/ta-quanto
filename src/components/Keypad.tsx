@@ -188,15 +188,26 @@ export function Keypad(props: Props) {
             )}
           </div>
 
+          {/*
+            Off (a dim dot) until there is a price; then lime with a dark ✓.
+            Still tappable while off, to say a price is missing.
+          */}
           <Button
             type="button"
             tapScale={0.94}
-            className="flex size-14 shrink-0 items-center justify-center rounded-l-lg rounded-r-3xl bg-raised text-fg"
+            className={`flex size-14 shrink-0 items-center justify-center rounded-l-lg rounded-r-3xl transition-colors duration-150 ${
+              empty ? "bg-raised text-fg-disabled" : "bg-brand text-[#09090b]"
+            }`}
             aria-label={editing ? "Salvar alterações" : "Adicionar ao carrinho"}
+            aria-disabled={empty}
             title={editing ? "Salvar alterações" : "Adicionar ao carrinho"}
             onClick={props.onConfirm}
           >
-            <Icon name="check" grade={150} />
+            {empty ? (
+              <span aria-hidden className="font-digits text-xl">·</span>
+            ) : (
+              <Icon name="check" grade={150} />
+            )}
           </Button>
         </div>
 

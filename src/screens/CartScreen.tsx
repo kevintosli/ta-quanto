@@ -22,8 +22,9 @@ export function CartScreen() {
   const scroller = useRef<HTMLDivElement>(null);
   // Animate UI scroll fade: the list fades out at the edge it scrolls
   // past (under the header, above the handle), and rows near those edges
-  // shrink and blur a little
-  useScrollFade(scroller, { size: 40, enabled: cart.length > 0 });
+  // shrink a little. No blur: per-row blur filters inside the masked list
+  // make Safari draw magenta seams between rows while scrolling.
+  useScrollFade(scroller, { size: 40, blur: 0, enabled: cart.length > 0 });
   // The screen has two parts, information (list) and controls (keypad).
   // Dragging the handle resizes the controls and, in step, reshapes the
   // information: the list footer (finish, hints) grows in as they shrink.

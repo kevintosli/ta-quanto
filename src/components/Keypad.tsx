@@ -223,6 +223,19 @@ export function Keypad(props: Props) {
   const [locked, setLocked] = useState(false);
   const reduce = useReducedMotion();
   const empty = priceCents === 0;
+  // iOS shows its text magnifier when a key is held (backspace repeat!)
+  // unless the touch itself is cancelled. Keys that act on pointerdown
+  // (digits, ·, backspace) don't need the click it would produce.
+  const keysRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = keysRef.current;
+    if (!el) return;
+    const stop = (event: TouchEvent) => {
+      if ((event.target as HTMLElement).closest("[data-tq-instant]")) event.preventDefault();
+    };
+    el.addEventListener("touchstart", stop, { passive: false });
+    return () => el.removeEventListener("touchstart", stop);
+  }, []);
   // The latest price, for the backspace repeat to know when to stop
   const price = useRef(priceCents);
   price.current = priceCents;
@@ -396,7 +409,9 @@ export function Keypad(props: Props) {
               className={
                 typing
                   ? "h-12 min-w-0 flex-1 bg-transparent px-2 text-base leading-relaxed text-fg outline-none placeholder:text-fg-disabled"
-                  : "pointer-events-none absolute inset-0 opacity-0"
+                  : // Tiny and out of the way until used: iOS would otherwise offer
+                    // its text magnifier when the price field is held
+                    "pointer-events-none absolute top-0 left-0 size-px opacity-0 select-none"
               }
             />
             {!typing && (
@@ -451,7 +466,10 @@ export function Keypad(props: Props) {
         >
           <motion.div className="flex flex-col pt-4" style={{ height: fullH }}>
             <div className="min-h-0 flex-1 p-3">
-                <div className="grid h-full grid-cols-[repeat(3,minmax(0,1fr))_48px] grid-rows-[repeat(4,minmax(0,1fr))] gap-2">
+                <div
+                  ref={keysRef}
+                  className="grid h-full grid-cols-[repeat(3,minmax(0,1fr))_48px] grid-rows-[repeat(4,minmax(0,1fr))] gap-2"
+                >
                   <QuantityDrum
                     value={units}
                     onChange={props.onUnits}
@@ -465,6 +483,7 @@ export function Keypad(props: Props) {
                       key={digit}
                       type="button"
                       className={`${key} font-digits text-xl text-fg`}
+                      data-tq-instant
                       {...onPress(() => props.onDigit(digit))}
                     >
                       {digit}
@@ -481,11 +500,11 @@ export function Keypad(props: Props) {
                       <Icon name="delete" />
                     </button>
                   ) : (
-                    <span aria-hidden className={`${key} font-digits text-xl text-fg-disabled`}>
+                    <span aria-hidden data-tq-instant className={`${key} font-digits text-xl text-fg-disabled`}>
                       ·
                     </span>
                   )}
-                  <button type="button" className={`${key} font-digits text-xl text-fg`} {...onPress(() => props.onDigit(0))}>
+                  <button type="button" className={`${key} font-digits text-xl text-fg`} data-tq-instant {...onPress(() => props.onDigit(0))}>
                     0
                   </button>
                   <button
@@ -493,6 +512,7 @@ export function Keypad(props: Props) {
                     className={`${key} ${empty ? "text-fg-disabled" : "text-fg"}`}
                     aria-label="Apagar último dígito"
                     title="Apagar último dígito"
+                    data-tq-instant
                     {...erase}
                   >
                     <Icon name="backspace" />

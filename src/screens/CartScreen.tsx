@@ -1,9 +1,10 @@
 import { motion, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
 import { CartList } from "../components/CartList";
 import { Icon } from "../components/Icon";
 import { Keypad } from "../components/Keypad";
-import { EmptyCard, HEADER_SPACE, ScreenHeader } from "../components/ScreenHeader";
+import { EmptyCard, ScreenHeader } from "../components/ScreenHeader";
 import { SwipeToConfirm } from "../components/SwipeToConfirm";
 import { eraseDigit, formatBRL, priceJoke, TOO_LONG_JOKE, typeDigit } from "../lib/money";
 import { useStore } from "../state/store";
@@ -19,6 +20,10 @@ export function CartScreen() {
   const [padOpen, setPadOpen] = useState(true);
   const [typing, setTyping] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  // Animate UI scroll fade: the list fades out at the edge it scrolls
+  // past (under the header, above the handle), and rows near those edges
+  // shrink and blur a little
+  useScrollFade(scroller, { size: 40, enabled: cart.length > 0 });
   // The screen has two parts, information (list) and controls (keypad).
   // Dragging the handle resizes the controls and, in step, reshapes the
   // information: the list footer (finish, hints) grows in as they shrink.
@@ -160,7 +165,8 @@ export function CartScreen() {
         ref={scroller}
         data-tq-scroller
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4"
-        style={{ paddingTop: HEADER_SPACE }}
+        // Starts right below the floating header, so the top fade shows
+        style={{ marginTop: "calc(env(safe-area-inset-top, 0px) + 92px)" }}
       >
         {cart.length > 0 ? (
           // Short lists rest at the bottom, right above the keypad
@@ -180,7 +186,7 @@ export function CartScreen() {
             >
               <div ref={footer} className="flex flex-col pb-4">
                 <p className="mx-1 mt-3 text-center text-sm text-fg-disabled">
-                  Toque em um produto para editar, ou segure para apagar
+                  Toque para editar · deslize para a esquerda para apagar
                 </p>
                 <div className="mt-6 flex justify-center">
                   <SwipeToConfirm

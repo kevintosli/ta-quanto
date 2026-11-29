@@ -19,6 +19,22 @@ type Props = {
 const HOLD_MS = 450;
 /** Moving more than this means scrolling, not holding. */
 const HOLD_SLOP = 8;
+/** Swipe left past this share of the row (or fling) to delete it. */
+const SWIPE_DELETE = 0.35;
+const SWIPE_FLING = -700; // px/s
+const SNAP_BACK = { type: "spring", stiffness: 520, damping: 40 } as const;
+
+type Swipe = {
+  x: number;
+  y: number;
+  active: boolean;
+  armed: boolean;
+  lastX: number;
+  lastT: number;
+  velocity: number;
+  el: HTMLButtonElement;
+  bg: HTMLElement | null;
+};
 
 const RISE = { type: "spring", stiffness: 360, damping: 30, mass: 0.9 } as const;
 
@@ -34,17 +50,53 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
   const reduce = useReducedMotion();
   const [menu, setMenu] = useState<{ item: Item; rect: DOMRect } | null>(null);
   const hold = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
+  const swipe = useRef<Swipe | null>(null);
+  // The click that follows a swipe is not a tap
+  const swiped = useRef(false);
+
+  const snapBack = (s: Swipe) => {
+    animate(s.el, { x: 0 }, SNAP_BACK);
+    if (s.bg) animate(s.bg, { width: 0, opacity: 0 }, SNAP_BACK);
+  };
+
+  /** Swiped away: the row slides out, its space closes, then it's removed. */
+  const swipeAway = async (s: Swipe, id: string) => {
+    const row = s.el;
+    const li = row.parentElement;
+    const width = row.offsetWidth;
+    await Promise.all([
+      animate(row, { x: -width - 24 }, { duration: 0.18, ease: "easeIn" }),
+      s.bg ? animate(s.bg, { width }, { duration: 0.18, ease: "easeIn" }) : Promise.resolve(),
+    ]);
+    if (li && !reduce) await animate(li, { height: 0, opacity: 0 }, { duration: 0.18, ease: "easeOut" });
+    onRemove(id);
+  };
 
   const cancelHold = () => {
     if (hold.current) window.clearTimeout(hold.current.timer);
   };
   useEffect(() => cancelHold, []);
 
-  const holdHandlers = (item: Item) => ({
+  const holdHandlers = (item: Item, selected: boolean) => ({
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) return;
       cancelHold();
       const el = event.currentTarget;
+      swiped.current = false;
+      // The product being edited has the delete key instead
+      swipe.current = selected
+        ? null
+        : {
+            x: event.clientX,
+            y: event.clientY,
+            active: false,
+            armed: false,
+            lastX: event.clientX,
+            lastT: event.timeStamp,
+            velocity: 0,
+            el,
+            bg: el.parentElement?.querySelector<HTMLElement>("[data-tq-swipe]") ?? null,
+          };
       hold.current = {
         x: event.clientX,
         y: event.clientY,
@@ -58,12 +110,61 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
       };
     },
     onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
+      const s = swipe.current;
+      if (s && !s.active) {
+        const dx = event.clientX - s.x;
+        const dy = event.clientY - s.y;
+        if (dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          // A sideways drag to the left: it's a swipe, not a hold or a tap
+          s.active = true;
+          cancelHold();
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } else if (Math.abs(dy) > 10 || dx > 10) {
+          swipe.current = null; // scrolling the list
+        }
+      }
+      if (s?.active) {
+        const dx = Math.min(0, event.clientX - s.x);
+        animate(s.el, { x: dx }, { duration: 0 });
+        if (s.bg) {
+          s.bg.style.width = `${-dx}px`;
+          s.bg.style.opacity = "1";
+        }
+        const armed = -dx > s.el.offsetWidth * SWIPE_DELETE;
+        if (armed !== s.armed) {
+          s.armed = armed;
+          const icon = s.bg?.firstElementChild as HTMLElement | null;
+          if (icon) animate(icon, { scale: armed ? 1.3 : 1 }, SNAP_BACK);
+          if (armed && "vibrate" in navigator) navigator.vibrate(8);
+        }
+        const dt = event.timeStamp - s.lastT;
+        if (dt > 30) {
+          s.velocity = ((event.clientX - s.lastX) / dt) * 1000;
+          s.lastX = event.clientX;
+          s.lastT = event.timeStamp;
+        }
+        return;
+      }
       const h = hold.current;
       if (!h || h.fired) return;
       if (Math.hypot(event.clientX - h.x, event.clientY - h.y) > HOLD_SLOP) cancelHold();
     },
-    onPointerUp: cancelHold,
-    onPointerCancel: cancelHold,
+    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
+      cancelHold();
+      const s = swipe.current;
+      swipe.current = null;
+      if (!s?.active) return;
+      swiped.current = true;
+      const dx = event.clientX - s.x;
+      if (s.armed || (s.velocity < SWIPE_FLING && dx < -40)) void swipeAway(s, item.id);
+      else snapBack(s);
+    },
+    onPointerCancel: () => {
+      cancelHold();
+      const s = swipe.current;
+      swipe.current = null;
+      if (s?.active) snapBack(s);
+    },
     onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
   });
   const rows = useRef(new Map<string, HTMLButtonElement>());
@@ -82,7 +183,9 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
     const added = ids.filter((id) => !previous.has(id));
     // Only a single product typed on the keypad flies; undo or reusing a
     // purchase brings many at once and just appears
-    if (added.length !== 1) return;
+    // (also an undo puts a product back in its old place: only a product
+    // added at the end of the list comes from the keypad)
+    if (added.length !== 1 || added[0] !== ids[ids.length - 1]) return;
     const row = rows.current.get(added[0]);
     if (!row) return;
 
@@ -145,6 +248,17 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
             const selected = item.id === selectedId;
             return (
               <HighlightItem key={item.id} value={item.id} as="li" className="relative">
+                <div className="relative">
+                  {/* Revealed behind the row while it is swiped left */}
+                  <span
+                    aria-hidden
+                    data-tq-swipe
+                    className="pointer-events-none absolute inset-y-0 right-0 flex w-0 items-center justify-end overflow-hidden rounded-full bg-destructive pr-4 text-on-toast opacity-0"
+                  >
+                    <span className="flex">
+                      <Icon name="delete" size={22} />
+                    </span>
+                  </span>
                   <button
                     ref={(el) => {
                       if (el) rows.current.set(item.id, el);
@@ -155,8 +269,12 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
                     aria-label={`${item.name || "Sem nome"}, ${item.units} ${
                       item.units === 1 ? "unidade" : "unidades"
                     }, R$ ${formatAmount(lineTotal(item))}. Toque para editar`}
-                    {...holdHandlers(item)}
+                    {...holdHandlers(item, selected)}
                     onClick={() => {
+                      if (swiped.current) {
+                        swiped.current = false;
+                        return;
+                      }
                       // The finger lifting after a hold is not a tap
                       if (hold.current?.fired) {
                         hold.current = null;
@@ -164,7 +282,7 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
                       }
                       onSelect(item.id);
                     }}
-                    className={`relative z-[1] flex h-11 w-full items-center gap-2 rounded-full px-3 text-left text-base leading-relaxed transition-colors ${
+                    className={`relative z-[1] flex h-11 w-full touch-pan-y items-center gap-2 rounded-full px-3 text-left text-base leading-relaxed transition-colors ${
                       selected ? "text-on-accent" : "text-fg active:bg-holo"
                     }`}
                   >
@@ -187,6 +305,7 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
                       <span className="flex-1 text-right">{formatAmount(lineTotal(item))}</span>
                     </span>
                   </button>
+                </div>
               </HighlightItem>
             );
           })}

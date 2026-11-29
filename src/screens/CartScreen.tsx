@@ -31,12 +31,26 @@ export function CartScreen() {
     if (selectedId && !cart.some((item) => item.id === selectedId)) reset();
   }, [cart, selectedId]);
 
-  // The list sits at the bottom, next to the keypad: keep its end in view
-  // when the keypad opens or closes (after an add, CartList scrolls it)
+  // The list sits at the bottom, next to the keypad: while the keypad
+  // grows or shrinks (even mid-drag), keep the end of the list in view if
+  // it was showing. After an add, CartList scrolls it.
   useEffect(() => {
-    if (selectedId) return;
-    requestAnimationFrame(() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight }));
-  }, [padOpen]);
+    const el = scroller.current;
+    if (!el) return;
+    let atEnd = true;
+    const onScroll = () => {
+      atEnd = el.scrollHeight - el.clientHeight - el.scrollTop < 8;
+    };
+    const observer = new ResizeObserver(() => {
+      if (atEnd) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   const select = (id: string) => {
     if (id === selectedId) return reset();
@@ -69,12 +83,14 @@ export function CartScreen() {
     reset();
   };
 
-  const remove = () => {
-    if (!selectedId) return;
-    const item = cart.find((i) => i.id === selectedId);
-    dispatch({ type: "remove", id: selectedId });
+  const removeItem = (id: string) => {
+    const item = cart.find((i) => i.id === id);
+    dispatch({ type: "remove", id });
     notify({ kind: "info", text: `${item?.name || "Produto"} removido`, undoable: true });
-    reset();
+    if (id === selectedId) reset();
+  };
+  const remove = () => {
+    if (selectedId) removeItem(selectedId);
   };
 
   const finish = () => {
@@ -102,11 +118,17 @@ export function CartScreen() {
         {cart.length > 0 ? (
           // Short lists rest at the bottom, right above the keypad
           <div className="mt-auto flex flex-col">
-            <CartList items={cart} selectedId={selectedId} onSelect={select} />
+            <CartList
+              items={cart}
+              selectedId={selectedId}
+              onSelect={select}
+              onEdit={(id) => (id === selectedId ? setPadOpen(true) : select(id))}
+              onRemove={removeItem}
+            />
             {!padOpen && (
               <>
                 <p className="mx-1 mt-3 text-center text-sm text-fg-disabled">
-                  Toque em um produto para editar ou remover
+                  Toque em um produto para editar, ou segure para apagar
                 </p>
                 <div className="mt-6 flex justify-center">
                   <SwipeToConfirm

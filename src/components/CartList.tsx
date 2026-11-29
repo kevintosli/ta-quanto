@@ -25,6 +25,8 @@ const SWIPE_FLING = -700; // px/s
 const SNAP_BACK = { type: "spring", stiffness: 520, damping: 40 } as const;
 
 type Swipe = {
+  /** Current horizontal offset of the row (px, ≤ 0). */
+  dx: number;
   x: number;
   y: number;
   active: boolean;
@@ -54,21 +56,63 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
   // The click that follows a swipe is not a tap
   const swiped = useRef(false);
 
+  /**
+   * Paint a swipe offset: the row moves with the CSS `translate` property
+   * (apart from the transforms other animations use) and the red strip
+   * behind it is as wide as the gap. Driven by plain numbers, not element
+   * animations, so Safari never keeps a stale strip on screen.
+   */
+  const paintSwipe = (s: Swipe, dx: number) => {
+    s.dx = dx;
+    s.el.style.translate = dx < -0.5 ? `${dx}px 0` : "";
+    if (s.bg) {
+      // Out of the rendering entirely while not swiping
+      s.bg.style.display = dx < -0.5 ? "flex" : "none";
+      s.bg.style.width = `${Math.max(0, -dx)}px`;
+    }
+  };
+
+  const setArmed = (s: Swipe, armed: boolean) => {
+    if (armed === s.armed) return;
+    s.armed = armed;
+    const icon = s.bg?.firstElementChild as HTMLElement | null;
+    if (icon) icon.style.scale = armed ? "1.3" : "";
+    if (armed && "vibrate" in navigator) navigator.vibrate(8);
+  };
+
   const snapBack = (s: Swipe) => {
-    animate(s.el, { x: 0 }, SNAP_BACK);
-    if (s.bg) animate(s.bg, { width: 0, opacity: 0 }, SNAP_BACK);
+    setArmed(s, false);
+    animate(s.dx, 0, {
+      ...SNAP_BACK,
+      onUpdate: (dx) => paintSwipe(s, dx),
+      onComplete: () => paintSwipe(s, 0),
+    });
   };
 
   /** Swiped away: the row slides out, its space closes, then it's removed. */
   const swipeAway = async (s: Swipe, id: string) => {
-    const row = s.el;
-    const li = row.parentElement;
-    const width = row.offsetWidth;
-    await Promise.all([
-      animate(row, { x: -width - 24 }, { duration: 0.18, ease: "easeIn" }),
-      s.bg ? animate(s.bg, { width }, { duration: 0.18, ease: "easeIn" }) : Promise.resolve(),
-    ]);
-    if (li && !reduce) await animate(li, { height: 0, opacity: 0 }, { duration: 0.18, ease: "easeOut" });
+    const box = s.el.parentElement;
+    const width = s.el.offsetWidth;
+    await animate(s.dx, -width - 24, {
+      duration: 0.18,
+      ease: "easeIn",
+      onUpdate: (dx) => {
+        s.el.style.translate = `${dx}px 0`;
+        if (s.bg) s.bg.style.width = `${Math.min(width, -dx)}px`;
+      },
+    });
+    if (box && !reduce) {
+      const h = box.offsetHeight;
+      box.style.overflow = "hidden";
+      await animate(h, 0, {
+        duration: 0.18,
+        ease: "easeOut",
+        onUpdate: (v) => {
+          box.style.height = `${v}px`;
+          box.style.opacity = String(v / h);
+        },
+      });
+    }
     onRemove(id);
   };
 
@@ -87,6 +131,7 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
       swipe.current = selected
         ? null
         : {
+            dx: 0,
             x: event.clientX,
             y: event.clientY,
             active: false,
@@ -125,18 +170,8 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
       }
       if (s?.active) {
         const dx = Math.min(0, event.clientX - s.x);
-        animate(s.el, { x: dx }, { duration: 0 });
-        if (s.bg) {
-          s.bg.style.width = `${-dx}px`;
-          s.bg.style.opacity = "1";
-        }
-        const armed = -dx > s.el.offsetWidth * SWIPE_DELETE;
-        if (armed !== s.armed) {
-          s.armed = armed;
-          const icon = s.bg?.firstElementChild as HTMLElement | null;
-          if (icon) animate(icon, { scale: armed ? 1.3 : 1 }, SNAP_BACK);
-          if (armed && "vibrate" in navigator) navigator.vibrate(8);
-        }
+        paintSwipe(s, dx);
+        setArmed(s, -dx > s.el.offsetWidth * SWIPE_DELETE);
         const dt = event.timeStamp - s.lastT;
         if (dt > 30) {
           s.velocity = ((event.clientX - s.lastX) / dt) * 1000;
@@ -253,9 +288,9 @@ export function CartList({ items, selectedId, onSelect, onEdit, onRemove }: Prop
                   <span
                     aria-hidden
                     data-tq-swipe
-                    className="pointer-events-none absolute inset-y-0 right-0 flex w-0 items-center justify-end overflow-hidden rounded-full bg-destructive pr-4 text-on-toast opacity-0"
+                    className="pointer-events-none absolute inset-y-0 right-0 hidden w-0 items-center justify-end overflow-hidden rounded-full bg-destructive pr-4 text-on-toast"
                   >
-                    <span className="flex">
+                    <span className="flex transition-[scale] duration-150">
                       <Icon name="delete" size={22} />
                     </span>
                   </span>

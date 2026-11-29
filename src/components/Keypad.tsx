@@ -316,6 +316,34 @@ export function Keypad(props: Props) {
       )}
 
       <div className="flex flex-col px-4">
+        {/*
+          What the product will cost with this quantity, right above the
+          price; follows the quantity drum live (above its dimmed backdrop)
+        */}
+        <AnimatePresence initial={false}>
+          {units > 1 && !empty && !typing && (
+            <motion.div
+              key="total"
+              className="relative z-[2] overflow-hidden"
+              initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+              animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 420, damping: 40 }}
+            >
+              <p
+                className="tabular flex items-baseline justify-end gap-1.5 px-6 pb-2 text-sm whitespace-nowrap text-fg-secondary"
+                aria-live="polite"
+              >
+                <span>
+                  {units} × R$ {formatAmount(priceCents)}
+                </span>
+                <span>=</span>
+                <span className="text-base font-semibold text-fg">R$ {formatAmount(priceCents * units)}</span>
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* product · price · ✓, as one segmented control */}
         <div className="flex items-center gap-1 px-2">
           <Button

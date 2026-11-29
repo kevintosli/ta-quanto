@@ -82,7 +82,7 @@ body {
   left: 0;
   right: 0;
   top: var(--app-top, 0px);
-  height: var(--app-height, 100%);
+  height: var(--app-height, 100dvh);
 }
 
 /* Element defaults live in the base layer, so utility classes (like the

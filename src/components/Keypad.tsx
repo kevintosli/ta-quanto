@@ -161,7 +161,9 @@ export function Keypad(props: Props) {
   return (
     <div
       className={`relative flex shrink-0 flex-col ${locked ? "z-[1000]" : "z-10"}`}
-      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
+      // While naming a product the phone keyboard covers the home indicator,
+      // so the field sits right on top of it, with no safe-area gap
+      style={{ paddingBottom: typing ? "8px" : "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
     >
       {/* While the quantity is dragged, nothing else can be touched */}
       <AnimatePresence>
@@ -220,7 +222,8 @@ export function Keypad(props: Props) {
               type="text"
               inputMode="text"
               value={name}
-              placeholder="Nome do produto (opcional)"
+              // No "nome" here either: Safari would offer contact AutoFill
+              placeholder="Produto (opcional)"
               onChange={(e) => props.onName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {

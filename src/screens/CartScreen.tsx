@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CartList } from "../components/CartList";
 import { Icon } from "../components/Icon";
 import { Keypad } from "../components/Keypad";
@@ -18,6 +19,25 @@ export function CartScreen() {
   const [padOpen, setPadOpen] = useState(true);
   const [typing, setTyping] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  // The screen has two parts, information (list) and controls (keypad).
+  // Dragging the handle resizes the controls and, in step, reshapes the
+  // information: the list footer (finish, hints) grows in as they shrink.
+  const openness = useMotionValue(padOpen ? 1 : 0);
+  const footer = useRef<HTMLDivElement>(null);
+  const [footerH, setFooterH] = useState(0);
+  useLayoutEffect(() => {
+    const el = footer.current;
+    if (!el) return;
+    const measure = () => setFooterH(el.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [cart.length > 0]);
+  const footerHeight = useTransform(openness, (o) => (1 - o) * footerH);
+  const footerOpacity = useTransform(openness, [0, 0.6], [1, 0]);
+  const [footerActive, setFooterActive] = useState(!padOpen);
+  useMotionValueEvent(openness, "change", (o) => setFooterActive(o < 0.5));
 
   const reset = () => {
     setSelectedId(null);
@@ -31,9 +51,34 @@ export function CartScreen() {
     if (selectedId && !cart.some((item) => item.id === selectedId)) reset();
   }, [cart, selectedId]);
 
+  // Scroll just enough for the product being edited to show between the
+  // floating header and the keypad
+  const revealSelected = () => {
+    const el = scroller.current;
+    const row = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!el || !row) return false;
+    const header = document.querySelector("header")?.getBoundingClientRect();
+    const top = (header?.bottom ?? el.getBoundingClientRect().top) + 8;
+    const bottom = el.getBoundingClientRect().bottom - 8;
+    const r = row.getBoundingClientRect();
+    if (r.bottom > bottom) el.scrollTop += r.bottom - bottom;
+    else if (r.top < top) el.scrollTop -= top - r.top;
+    return true;
+  };
+  const revealRef = useRef(revealSelected);
+  revealRef.current = revealSelected;
+
+  // When a product is picked for editing (the keypad may open and push it
+  // out of view), bring it into view
+  useEffect(() => {
+    if (!selectedId) return;
+    requestAnimationFrame(() => revealRef.current());
+  }, [selectedId]);
+
   // The list sits at the bottom, next to the keypad: while the keypad
-  // grows or shrinks (even mid-drag), keep the end of the list in view if
-  // it was showing. After an add, CartList scrolls it.
+  // grows or shrinks (even mid-drag), keep the product being edited in
+  // view, or else the end of the list if it was showing. After an add,
+  // CartList scrolls it.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -42,15 +87,17 @@ export function CartScreen() {
       atEnd = el.scrollHeight - el.clientHeight - el.scrollTop < 8;
     };
     const observer = new ResizeObserver(() => {
+      if (revealRef.current()) return;
       if (atEnd) el.scrollTop = el.scrollHeight;
     });
     observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
       el.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [cart.length > 0]);
 
   const select = (id: string) => {
     if (id === selectedId) return reset();
@@ -125,8 +172,13 @@ export function CartScreen() {
               onEdit={(id) => (id === selectedId ? setPadOpen(true) : select(id))}
               onRemove={removeItem}
             />
-            {!padOpen && (
-              <>
+            <motion.div
+              className="overflow-hidden"
+              style={{ height: footerHeight, opacity: footerOpacity }}
+              inert={!footerActive}
+              aria-hidden={!footerActive}
+            >
+              <div ref={footer} className="flex flex-col pb-4">
                 <p className="mx-1 mt-3 text-center text-sm text-fg-disabled">
                   Toque em um produto para editar, ou segure para apagar
                 </p>
@@ -140,11 +192,11 @@ export function CartScreen() {
                     }
                   />
                 </div>
-                <p className="mt-2 mb-4 text-center text-xs text-fg-disabled">
+                <p className="mt-2 text-center text-xs text-fg-disabled">
                   A compra fica guardada no Histórico
                 </p>
-              </>
-            )}
+              </div>
+            </motion.div>
           </div>
         ) : (
           <EmptyCart />
@@ -152,6 +204,7 @@ export function CartScreen() {
       </div>
 
       <Keypad
+        openness={openness}
         editing={!!selectedId}
         name={name}
         onName={setName}

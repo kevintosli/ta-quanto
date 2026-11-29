@@ -3,6 +3,8 @@ import {
   animate,
   AnimatePresence,
   motion,
+  type MotionValue,
+  useMotionValueEvent,
   useMotionValue,
   useReducedMotion,
   useTransform,
@@ -13,6 +15,12 @@ import { Icon } from "./Icon";
 import { QuantityDrum } from "./QuantityDrum";
 
 type Props = {
+  /**
+   * How open the number pad is, 0 (closed) to 1 (normal size), live while
+   * the handle is dragged; the screen above reshapes itself with it. Kept
+   * at 1 while the phone keyboard is up.
+   */
+  openness?: MotionValue<number>;
   editing: boolean;
   name: string;
   onName: (name: string) => void;
@@ -230,6 +238,10 @@ export function Keypad(props: Props) {
   const openH = baseH + extra;
   const shown = padOpen && !typing;
   const padH = useMotionValue(shown ? openH : 0);
+  const { openness } = props;
+  const report = (h: number) => openness?.set(typing ? 1 : Math.min(1, Math.max(0, h / baseH)));
+  useMotionValueEvent(padH, "change", report);
+  useEffect(() => report(padH.get()));
   const dragging = useRef(false);
   const dragFrom = useRef(0);
   useEffect(() => {

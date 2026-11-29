@@ -61,6 +61,47 @@ function onPress(action: () => void) {
   };
 }
 
+/** Backspace repeat, like a phone keyboard: first repeat, then faster. */
+const REPEAT_DELAY = 450;
+const REPEAT_EVERY = 90;
+const REPEAT_FAST = 45;
+const FAST_AFTER = 1000;
+
+/**
+ * Press-and-hold: acts at once, then again and again while the finger
+ * stays down (and keeps going while `more()` says there is something left).
+ */
+function useHold(action: () => void, more: () => boolean) {
+  const timer = useRef<number | undefined>(undefined);
+  const latest = useRef({ action, more });
+  latest.current = { action, more };
+  const stop = () => window.clearTimeout(timer.current);
+  useEffect(() => stop, []);
+
+  const press = onPress(() => {
+    stop();
+    latest.current.action();
+    const started = performance.now();
+    const tick = () => {
+      if (!latest.current.more()) return;
+      latest.current.action();
+      const fast = performance.now() - started > FAST_AFTER;
+      timer.current = window.setTimeout(tick, fast ? REPEAT_FAST : REPEAT_EVERY);
+    };
+    timer.current = window.setTimeout(tick, REPEAT_DELAY);
+  });
+  const release = (handler: (e: PointerEvent<HTMLButtonElement>) => void) => (e: PointerEvent<HTMLButtonElement>) => {
+    stop();
+    handler(e);
+  };
+  return {
+    ...press,
+    onPointerUp: release(press.onPointerUp),
+    onPointerCancel: release(press.onPointerCancel),
+    onPointerLeave: release(press.onPointerLeave),
+  };
+}
+
 const key =
   "tq-press flex touch-manipulation items-center justify-center rounded-full active:bg-holo data-[pressed]:bg-holo";
 
@@ -156,6 +197,10 @@ export function Keypad(props: Props) {
   const [padMoving, setPadMoving] = useState(false);
   const reduce = useReducedMotion();
   const empty = priceCents === 0;
+  // The latest price, for the backspace repeat to know when to stop
+  const price = useRef(priceCents);
+  price.current = priceCents;
+  const erase = useHold(props.onErase, () => price.current > 0);
 
   // Live response to the handle: the open pad follows the finger down and
   // fades; with the pad closed, the field row lifts a little (rubber band)
@@ -360,7 +405,7 @@ export function Keypad(props: Props) {
                     className={`${key} ${empty ? "text-fg-disabled" : "text-fg"}`}
                     aria-label="Apagar último dígito"
                     title="Apagar último dígito"
-                    {...onPress(props.onErase)}
+                    {...erase}
                   >
                     <Icon name="backspace" />
                   </button>

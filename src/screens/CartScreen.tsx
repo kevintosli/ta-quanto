@@ -148,7 +148,7 @@ export function CartScreen() {
         onErase={() => {
           primeStep();
           key();
-          setPriceCents(eraseDigit(priceCents));
+          setPriceCents((cents) => eraseDigit(cents));
         }}
         padOpen={padOpen}
         onPadOpen={setPadOpen}

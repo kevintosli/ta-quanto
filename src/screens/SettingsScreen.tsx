@@ -2,7 +2,7 @@ import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/h
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "../components/Icon";
-import { ScreenHeader } from "../components/ScreenHeader";
+import { HEADER_SPACE, ScreenHeader } from "../components/ScreenHeader";
 import { useStore } from "../state/store";
 import type { Theme } from "../state/types";
 import { audioStatus, keyClick, primeTick, tick, type AudioStatus } from "../lib/tick";
@@ -26,9 +26,9 @@ const canVibrate = typeof navigator !== "undefined" && "vibrate" in navigator;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mx-5 mt-6 first:mt-0">
+    <section className="mt-6 first:mt-0">
       <h2 className="mb-2 px-3 text-sm text-fg-secondary">{title}</h2>
-      <div className="rounded-3xl bg-card p-2">{children}</div>
+      <div className="rounded-[28px] bg-card p-2">{children}</div>
     </section>
   );
 }
@@ -47,10 +47,10 @@ export function SettingsScreen() {
   }, [confirmClear]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader title="Ajustes" />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1"
-        style={{ paddingBottom: "calc(var(--nav-h) + 32px)" }}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <ScreenHeader />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
+        style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 32px)" }}
       >
 
       <Section title="Aparência">
@@ -87,7 +87,7 @@ export function SettingsScreen() {
       <Section title="Toque e som">
         <Toggle
           icon="vibration"
-          label="Vibrar ao ajustar a quantidade"
+          label="Vibrar ao ajustar quantidade"
           note={canVibrate ? undefined : "Este aparelho não vibra pelo navegador"}
           checked={haptics}
           onChange={(on) => {
@@ -97,7 +97,7 @@ export function SettingsScreen() {
         />
         <Toggle
           icon="music_note"
-          label="Sons do teclado e da quantidade"
+          label="Sons do teclado e quantidade"
           note="Clique nas teclas e um tique a cada número"
           checked={sound}
           onChange={(on) => {
@@ -162,7 +162,7 @@ export function SettingsScreen() {
           </span>
         </button>
         <p className="px-3 pt-1 pb-2 text-xs text-fg-disabled">
-          Seus dados ficam só neste aparelho, no navegador.
+          Seus dados ficam só neste aparelho.
         </p>
       </Section>
 
@@ -214,7 +214,7 @@ function Toggle({ icon, label, note, checked, onChange }: ToggleProps) {
         }`}
       >
         <motion.span
-          className="absolute top-1 left-1 size-5 rounded-full bg-card shadow-tq"
+          className="absolute top-1 left-1 size-5 rounded-full bg-raised shadow-tq"
           animate={{ x: checked ? 20 : 0 }}
           transition={{ type: "spring", stiffness: 600, damping: 36 }}
         />

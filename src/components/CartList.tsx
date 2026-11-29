@@ -11,7 +11,7 @@ type Props = {
 /** The product being edited gets a lime pill that slides between rows. */
 export function CartList({ items, selectedId, onSelect }: Props) {
   return (
-    <div className="mx-5 rounded-3xl bg-card p-2">
+    <div className="rounded-[28px] bg-card px-2 pt-4 pb-6">
       <Highlight
         controlledItems
         value={selectedId}

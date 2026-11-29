@@ -40,7 +40,15 @@ export function App() {
 
   return (
     <NavContext.Provider value={{ tab, setTab }}>
-      <div className="relative flex h-full flex-col bg-bg">
+      {/* Edge to edge: the black background covers the whole screen, while
+          the content keeps clear of the notch in landscape */}
+      <div
+        className="relative flex h-full flex-col bg-bg"
+        style={{
+          paddingLeft: "env(safe-area-inset-left, 0px)",
+          paddingRight: "env(safe-area-inset-right, 0px)",
+        }}
+      >
         <Toasts />
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.main

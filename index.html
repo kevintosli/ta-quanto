@@ -31,7 +31,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Tá Quanto" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <!-- Draw under the status bar too: the app fills the whole screen
+         (the header keeps clear of it with env(safe-area-inset-top)) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="apple-touch-icon" sizes="180x180" href="img/icons/apple-touch-icon-180x180.png" />
     <link rel="apple-touch-icon" sizes="167x167" href="img/icons/apple-touch-icon-167x167.png" />
     <link rel="apple-touch-icon" sizes="152x152" href="img/icons/apple-touch-icon-152x152.png" />

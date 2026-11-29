@@ -3,6 +3,8 @@ import {
   animate,
   AnimatePresence,
   motion,
+  type MotionValue,
+  useMotionValueEvent,
   useMotionValue,
   useReducedMotion,
   useTransform,
@@ -13,6 +15,12 @@ import { Icon } from "./Icon";
 import { QuantityDrum } from "./QuantityDrum";
 
 type Props = {
+  /**
+   * How open the number pad is, 0 (closed) to 1 (normal size), live while
+   * the handle is dragged; the screen above reshapes itself with it. Kept
+   * at 1 while the phone keyboard is up.
+   */
+  openness?: MotionValue<number>;
   editing: boolean;
   name: string;
   onName: (name: string) => void;
@@ -105,28 +113,52 @@ function useHold(action: () => void, more: () => boolean) {
 const key =
   "tq-press flex touch-manipulation items-center justify-center rounded-full active:bg-holo data-[pressed]:bg-holo";
 
-const SETTLE = { type: "spring", stiffness: 500, damping: 40 } as const;
+/** Spring for the pad settling at its final height: deliberately unhurried. */
+const SETTLE = { type: "spring", stiffness: 160, damping: 22, mass: 1 } as const;
+
+/** Extra height the pad can be pulled to, above its normal size. */
+const MAX_EXTRA = 72;
+const EXTRA_KEY = "ta_quanto_pad_extra";
+
+function readExtra() {
+  try {
+    const value = Number(localStorage.getItem(EXTRA_KEY));
+    return Number.isFinite(value) ? Math.min(MAX_EXTRA, Math.max(0, value)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveExtra(value: number) {
+  try {
+    localStorage.setItem(EXTRA_KEY, String(Math.round(value)));
+  } catch {
+    // storage blocked: the pad just keeps its size for this visit
+  }
+}
 
 type HandleProps = {
   open: boolean;
   onOpen: (open: boolean) => void;
-  /** Finger travel since the press (positive = down), while dragging. */
+  /** The finger started dragging the handle. */
+  onDragStart: () => void;
+  /** Finger travel since the press (positive = down). */
   onDrag: (dy: number) => void;
-  /** The drag ended without opening or closing: spring back. */
-  onSettle: () => void;
+  /** The finger lifted after a drag, with its speed (px/s, positive = down). */
+  onDragEnd: (dy: number, velocity: number) => void;
 };
 
 /**
- * Drag handle of the keypad drawer. It reacts as soon as it is touched and
- * the pad follows the finger; on release it opens or closes depending on
- * how far or how fast it was pulled. A plain tap toggles it.
+ * Drag handle of the keypad drawer. It reacts as soon as it is touched; the
+ * pad's height then follows the finger, so the whole screen moves with it.
+ * A plain tap toggles the pad.
  */
-function Handle({ open, onOpen, onDrag, onSettle }: HandleProps) {
-  const press = useRef<{ y: number; t: number; lastY: number; lastT: number } | null>(null);
+function Handle({ open, onOpen, onDragStart, onDrag, onDragEnd }: HandleProps) {
+  const press = useRef<{ y: number; lastY: number; lastT: number } | null>(null);
   const dragged = useRef(false);
   const [pressed, setPressed] = useState(false);
 
-  const release = (event: PointerEvent<HTMLButtonElement>) => {
+  const end = (event: PointerEvent<HTMLButtonElement>, cancelled = false) => {
     const p = press.current;
     if (!p) return;
     press.current = null;
@@ -134,10 +166,8 @@ function Handle({ open, onOpen, onDrag, onSettle }: HandleProps) {
     if (!dragged.current) return; // a tap: the click toggles
     const dy = event.clientY - p.y;
     const dt = Math.max(1, event.timeStamp - p.lastT);
-    const velocity = ((event.clientY - p.lastY) / dt) * 1000; // px/s
-    if (open && (dy > 72 || velocity > 500)) onOpen(false);
-    else if (!open && (dy < -32 || velocity < -500)) onOpen(true);
-    else onSettle();
+    const velocity = cancelled ? 0 : ((event.clientY - p.lastY) / dt) * 1000;
+    onDragEnd(dy, velocity);
   };
 
   return (
@@ -149,7 +179,7 @@ function Handle({ open, onOpen, onDrag, onSettle }: HandleProps) {
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        press.current = { y: e.clientY, t: e.timeStamp, lastY: e.clientY, lastT: e.timeStamp };
+        press.current = { y: e.clientY, lastY: e.clientY, lastT: e.timeStamp };
         dragged.current = false;
         setPressed(true);
       }}
@@ -157,7 +187,10 @@ function Handle({ open, onOpen, onDrag, onSettle }: HandleProps) {
         const p = press.current;
         if (!p) return;
         const dy = e.clientY - p.y;
-        if (Math.abs(dy) > 4) dragged.current = true;
+        if (!dragged.current && Math.abs(dy) > 4) {
+          dragged.current = true;
+          onDragStart();
+        }
         // Remember a recent point to measure the speed on release
         if (e.timeStamp - p.lastT > 40) {
           p.lastY = e.clientY;
@@ -165,13 +198,8 @@ function Handle({ open, onOpen, onDrag, onSettle }: HandleProps) {
         }
         if (dragged.current) onDrag(dy);
       }}
-      onPointerUp={release}
-      onPointerCancel={() => {
-        press.current = null;
-        setPressed(false);
-        if (dragged.current) onSettle();
-        dragged.current = false;
-      }}
+      onPointerUp={(e) => end(e)}
+      onPointerCancel={(e) => end(e, true)}
       onClick={() => {
         if (dragged.current) {
           dragged.current = false;
@@ -193,8 +221,6 @@ export function Keypad(props: Props) {
   const { editing, name, priceCents, units, typing, padOpen } = props;
   const input = useRef<HTMLInputElement>(null);
   const [locked, setLocked] = useState(false);
-  // Clip only during the show/hide animation
-  const [padMoving, setPadMoving] = useState(false);
   const reduce = useReducedMotion();
   const empty = priceCents === 0;
   // The latest price, for the backspace repeat to know when to stop
@@ -202,15 +228,60 @@ export function Keypad(props: Props) {
   price.current = priceCents;
   const erase = useHold(props.onErase, () => price.current > 0);
 
-  // Live response to the handle: the open pad follows the finger down and
-  // fades; with the pad closed, the field row lifts a little (rubber band)
-  const padY = useMotionValue(0);
-  const padFade = useTransform(padY, [0, 200], [1, 0.15]);
-  const liftY = useMotionValue(0);
+  // The pad's height follows the handle: dragging it resizes the pad, so
+  // the whole screen above moves with the finger. It can be pulled a bit
+  // taller than normal (taller keys); that size is kept on this device.
+  const [keyH] = useState(() => (window.matchMedia?.("(max-height: 640px)").matches ? 40 : 48));
+  // 16px gap above the pad + 12px padding + 4 rows of keys + 3 gaps + 12px
+  const baseH = 16 + 12 + 4 * keyH + 3 * 8 + 12;
+  const [extra, setExtra] = useState(readExtra);
+  const openH = baseH + extra;
+  const shown = padOpen && !typing;
+  const padH = useMotionValue(shown ? openH : 0);
+  const { openness } = props;
+  const report = (h: number) => openness?.set(typing ? 1 : Math.min(1, Math.max(0, h / baseH)));
+  useMotionValueEvent(padH, "change", report);
+  useEffect(() => report(padH.get()));
+  const dragging = useRef(false);
+  const dragFrom = useRef(0);
   useEffect(() => {
-    padY.set(0);
-    liftY.set(0);
-  }, [padOpen, padY, liftY]);
+    if (dragging.current) return;
+    const run = animate(padH, shown ? openH : 0, reduce ? { duration: 0 } : SETTLE);
+    return () => run.stop();
+  }, [shown, openH, padH, reduce]);
+  // Below its normal size the pad is clipped (keys keep their size);
+  // above it, the keys grow taller
+  const fullH = useTransform(padH, (h) => Math.max(h, baseH));
+  const padFade = useTransform(padH, [0, baseH * 0.6], [0, 1]);
+  const padClip = useTransform(padH, (h) => (h >= baseH - 0.5 ? "visible" : "hidden"));
+
+  const dragStart = () => {
+    dragging.current = true;
+    padH.stop();
+    dragFrom.current = padH.get();
+  };
+  const drag = (dy: number) => {
+    let h = dragFrom.current - dy;
+    const max = baseH + MAX_EXTRA;
+    if (h > max) h = max + (h - max) * 0.2; // resist past the tallest size
+    padH.set(Math.max(0, h));
+  };
+  const dragEnd = (dy: number, velocity: number) => {
+    dragging.current = false;
+    const h = padH.get();
+    const wasOpen = dragFrom.current > 0;
+    const open = wasOpen ? !(dy > 72 || velocity > 500) : dy < -32 || velocity < -500;
+    if (!open) {
+      animate(padH, 0, SETTLE);
+      if (padOpen) props.onPadOpen(false);
+      return;
+    }
+    const next = Math.round(Math.min(MAX_EXTRA, Math.max(0, h - baseH)));
+    setExtra(next);
+    saveExtra(next);
+    animate(padH, baseH + next, SETTLE);
+    if (!padOpen) props.onPadOpen(true);
+  };
 
   return (
     <div
@@ -238,20 +309,15 @@ export function Keypad(props: Props) {
         <Handle
           open={padOpen}
           onOpen={props.onPadOpen}
-          onDrag={(dy) => {
-            if (padOpen) padY.set(dy > 0 ? dy : dy * 0.2);
-            else liftY.set(dy < 0 ? dy * 0.35 : 0);
-          }}
-          onSettle={() => {
-            animate(padY, 0, SETTLE);
-            animate(liftY, 0, SETTLE);
-          }}
+          onDragStart={dragStart}
+          onDrag={drag}
+          onDragEnd={dragEnd}
         />
       )}
 
-      <div className="flex flex-col gap-4 px-4">
+      <div className="flex flex-col px-4">
         {/* product · price · ✓, as one segmented control */}
-        <motion.div className="flex items-center gap-1 px-2" style={{ y: liftY }}>
+        <div className="flex items-center gap-1 px-2">
           <Button
             type="button"
             tapScale={1.5}
@@ -347,23 +413,17 @@ export function Keypad(props: Props) {
               <Icon name="check" grade={150} />
             )}
           </Button>
-        </motion.div>
+        </div>
 
         {/* Number pad, hidden while the phone keyboard is open */}
-        <AnimatePresence initial={false}>
-          {padOpen && !typing && (
-            <motion.div
-              key="pad"
-              initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-              animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 420, damping: 40 }}
-              onAnimationStart={() => setPadMoving(true)}
-              onAnimationComplete={() => setPadMoving(false)}
-              style={{ overflow: padMoving ? "hidden" : "visible" }}
-            >
-              <motion.div className="p-3" style={{ y: padY, opacity: padFade }}>
-                <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_48px] grid-rows-[repeat(4,var(--key-h))] gap-2 [--key-h:48px] [@media(max-height:640px)]:[--key-h:40px]">
+        <motion.div
+          style={{ height: padH, overflow: padClip, opacity: padFade }}
+          inert={!shown}
+          aria-hidden={!shown}
+        >
+          <motion.div className="flex flex-col pt-4" style={{ height: fullH }}>
+            <div className="min-h-0 flex-1 p-3">
+                <div className="grid h-full grid-cols-[repeat(3,minmax(0,1fr))_48px] grid-rows-[repeat(4,minmax(0,1fr))] gap-2">
                   <QuantityDrum
                     value={units}
                     onChange={props.onUnits}
@@ -410,10 +470,9 @@ export function Keypad(props: Props) {
                     <Icon name="backspace" />
                   </button>
                 </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+          </motion.div>
+        </motion.div>
       </div>
     </div>
   );

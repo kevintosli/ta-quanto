@@ -180,7 +180,7 @@ export function CartScreen() {
             >
               <div ref={footer} className="flex flex-col pb-4">
                 <p className="mx-1 mt-3 text-center text-sm text-fg-disabled">
-                  Toque em um produto para editar, ou segure para apagar
+                  Toque para editar · deslize para a esquerda para apagar
                 </p>
                 <div className="mt-6 flex justify-center">
                   <SwipeToConfirm

@@ -1,17 +1,9 @@
-import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/highlight";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import { HEADER_SPACE, ScreenHeader } from "../components/ScreenHeader";
 import { useStore } from "../state/store";
-import type { Theme } from "../state/types";
 import { audioStatus, keyClick, primeTick, tick, type AudioStatus } from "../lib/tick";
-
-const THEMES: { value: Theme; label: string }[] = [
-  { value: "system", label: "Automático" },
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Escuro" },
-];
 
 const AUDIO_STATUS_TEXT: Record<AudioStatus, string> = {
   running: "Áudio ativo: você deve ter ouvido um clique e um tique",
@@ -35,7 +27,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function SettingsScreen() {
   const { state, dispatch, notify, vibrate } = useStore();
-  const { theme, haptics, sound } = state.settings;
+  const { haptics, sound } = state.settings;
   const [confirmClear, setConfirmClear] = useState(false);
   const [testStatus, setTestStatus] = useState<AudioStatus | null>(null);
 
@@ -52,37 +44,6 @@ export function SettingsScreen() {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
         style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 32px)" }}
       >
-
-      <Section title="Aparência">
-        <div role="radiogroup" aria-label="Tema" className="relative">
-          <Highlight
-            controlledItems
-            value={theme}
-            hover={false}
-            click={false}
-            className="inset-0 rounded-full bg-accent"
-            transition={{ type: "spring", stiffness: 420, damping: 36 }}
-          >
-            <div className="grid grid-cols-3 gap-1">
-              {THEMES.map((option) => (
-                <HighlightItem key={option.value} value={option.value} className="relative">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={theme === option.value}
-                      onClick={() => dispatch({ type: "settings", settings: { theme: option.value } })}
-                      className={`relative z-[1] h-11 w-full rounded-full text-[15px] transition-colors ${
-                        theme === option.value ? "font-semibold text-on-accent" : "text-fg"
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                </HighlightItem>
-              ))}
-            </div>
-          </Highlight>
-        </div>
-      </Section>
 
       <Section title="Toque e som">
         <Toggle

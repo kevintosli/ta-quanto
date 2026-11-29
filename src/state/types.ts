@@ -13,10 +13,7 @@ export type Purchase = {
   items: Item[];
 };
 
-export type Theme = "system" | "light" | "dark";
-
 export type Settings = {
-  theme: Theme;
   haptics: boolean;
   /** Tick sound when changing the quantity. */
   sound: boolean;

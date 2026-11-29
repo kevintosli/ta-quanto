@@ -51,12 +51,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => saveHistory(state.history), [state.history]);
   useEffect(() => saveSettings(state.settings), [state.settings]);
 
-  // Theme: "system" follows the phone, otherwise force light or dark
-  useEffect(() => {
-    const root = document.documentElement;
-    if (state.settings.theme === "system") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", state.settings.theme);
-  }, [state.settings.theme]);
 
   const dismiss = useCallback(() => {
     window.clearTimeout(timer.current);

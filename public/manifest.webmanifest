@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f4f5",
-  "theme_color": "#f4f4f5",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "lang": "pt-BR",
   "description": "Some o preço das compras enquanto passeia pelo mercado e evite surpresas no caixa.",
   "categories": [

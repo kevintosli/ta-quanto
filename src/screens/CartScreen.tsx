@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 import { Keypad } from "../components/Keypad";
 import { EmptyCard, HEADER_SPACE, ScreenHeader } from "../components/ScreenHeader";
 import { SwipeToConfirm } from "../components/SwipeToConfirm";
-import { eraseDigit, formatBRL, typeDigit } from "../lib/money";
+import { eraseDigit, formatBRL, priceJoke, TOO_LONG_JOKE, typeDigit } from "../lib/money";
 import { useStore } from "../state/store";
 import { cartTotal, cartUnits, MIN_UNITS } from "../state/types";
 
@@ -18,7 +18,6 @@ export function CartScreen() {
   const [padOpen, setPadOpen] = useState(true);
   const [typing, setTyping] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
-  const previousLength = useRef(cart.length);
 
   const reset = () => {
     setSelectedId(null);
@@ -33,16 +32,7 @@ export function CartScreen() {
   }, [cart, selectedId]);
 
   // The list sits at the bottom, next to the keypad: keep its end in view
-  // when a product is added and when the keypad opens or closes
-  useEffect(() => {
-    if (cart.length > previousLength.current && !selectedId) {
-      requestAnimationFrame(() =>
-        scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" })
-      );
-    }
-    previousLength.current = cart.length;
-  }, [cart.length, selectedId]);
-
+  // when the keypad opens or closes (after an add, CartList scrolls it)
   useEffect(() => {
     if (selectedId) return;
     requestAnimationFrame(() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight }));
@@ -105,6 +95,7 @@ export function CartScreen() {
 
       <div
         ref={scroller}
+        data-tq-scroller
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4"
         style={{ paddingTop: HEADER_SPACE }}
       >
@@ -149,8 +140,10 @@ export function CartScreen() {
           primeStep();
           key();
           const next = typeDigit(priceCents, digit);
-          if (next === null) notify({ kind: "alert", text: "Esse é o maior preço que dá para digitar" });
-          else setPriceCents(next);
+          if (next === null) return notify({ kind: "alert", text: TOO_LONG_JOKE });
+          setPriceCents(next);
+          const joke = priceJoke(priceCents, next);
+          if (joke) notify({ kind: "info", text: joke });
         }}
         onErase={() => {
           primeStep();

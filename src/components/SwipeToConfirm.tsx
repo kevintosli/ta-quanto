@@ -48,7 +48,7 @@ export function SwipeToConfirm({ label, icon = "delete", onConfirm, onTap }: Pro
   return (
     <div
       ref={track}
-      className="relative flex h-12 w-full max-w-[280px] items-center justify-center overflow-hidden rounded-full border border-stroke select-none"
+      className="relative flex h-12 w-full max-w-[280px] items-center justify-center rounded-full border border-stroke select-none"
     >
       <motion.span
         aria-hidden
@@ -73,6 +73,8 @@ export function SwipeToConfirm({ label, icon = "delete", onConfirm, onTap }: Pro
         dragConstraints={{ left: 0, right: range }}
         dragElastic={0.02}
         dragMomentum={false}
+        whileTap={{ scale: 1.5 }}
+        whileDrag={{ scale: 1.5 }}
         style={{ x, width: THUMB, height: THUMB, left: INSET, touchAction: "none" }}
         className={`absolute top-1 flex cursor-grab items-center justify-center rounded-full transition-colors ${
           active ? "bg-destructive text-on-toast" : "bg-holo text-fg"

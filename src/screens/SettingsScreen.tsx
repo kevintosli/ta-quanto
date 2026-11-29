@@ -161,7 +161,7 @@ function Toggle({ icon, label, note, checked, onChange }: ToggleProps) {
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex min-h-11 w-full items-center gap-3 rounded-full px-3 py-1 text-left active:bg-holo"
+      className="group flex min-h-11 w-full items-center gap-3 rounded-full px-3 py-1 text-left active:bg-holo"
     >
       <Icon name={icon} size={24} />
       <span className="flex-1">
@@ -170,7 +170,7 @@ function Toggle({ icon, label, note, checked, onChange }: ToggleProps) {
       </span>
       <span
         aria-hidden
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-[background-color,transform] duration-200 group-active:z-30 group-active:scale-150 ${
           checked ? "bg-accent" : "bg-holo ring-1 ring-stroke ring-inset"
         }`}
       >

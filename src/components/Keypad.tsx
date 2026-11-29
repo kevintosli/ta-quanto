@@ -40,12 +40,21 @@ type Props = {
  * which those send with detail === 0 (a pointer click has detail ≥ 1).
  */
 function onPress(action: () => void) {
+  // preventDefault on pointerdown also stops the browser's :active state,
+  // so the pressed look (1.5×, see .tq-press) is set by hand
+  const release = (event: PointerEvent<HTMLButtonElement>) => {
+    delete event.currentTarget.dataset.pressed;
+  };
   return {
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) return;
       event.preventDefault(); // no focus ring or delayed emulated click
+      event.currentTarget.dataset.pressed = "";
       action();
     },
+    onPointerUp: release,
+    onPointerCancel: release,
+    onPointerLeave: release,
     onClick: (event: MouseEvent<HTMLButtonElement>) => {
       if (event.detail === 0) action();
     },
@@ -53,7 +62,7 @@ function onPress(action: () => void) {
 }
 
 const key =
-  "flex touch-manipulation items-center justify-center rounded-full transition-colors duration-100 active:bg-holo active:duration-0";
+  "tq-press flex touch-manipulation items-center justify-center rounded-full active:bg-holo data-[pressed]:bg-holo";
 
 const SETTLE = { type: "spring", stiffness: 500, damping: 40 } as const;
 
@@ -131,8 +140,8 @@ function Handle({ open, onOpen, onDrag, onSettle }: HandleProps) {
       }}
     >
       <span
-        className={`h-[7px] rounded-full transition-all duration-150 ${
-          pressed ? "w-20 bg-fg-disabled" : "w-18 bg-raised"
+        className={`h-[7px] w-18 rounded-full transition-all duration-150 ${
+          pressed ? "scale-150 bg-fg-disabled" : "bg-raised"
         }`}
       />
     </button>
@@ -200,8 +209,8 @@ export function Keypad(props: Props) {
         <motion.div className="flex items-center gap-1 px-2" style={{ y: liftY }}>
           <Button
             type="button"
-            tapScale={0.94}
-            className="flex size-14 shrink-0 items-center justify-center rounded-l-3xl rounded-r-lg bg-raised text-fg"
+            tapScale={1.5}
+            className="relative flex size-14 shrink-0 items-center justify-center rounded-l-3xl rounded-r-lg bg-raised text-fg active:z-30"
             aria-label="Digitar o produto"
             title="Digitar o produto"
             onClick={() => input.current?.focus()}
@@ -278,8 +287,8 @@ export function Keypad(props: Props) {
           */}
           <Button
             type="button"
-            tapScale={0.94}
-            className={`flex size-14 shrink-0 items-center justify-center rounded-l-lg rounded-r-3xl transition-colors duration-150 ${
+            tapScale={1.5}
+            className={`relative flex size-14 shrink-0 items-center justify-center rounded-l-lg rounded-r-3xl transition-colors duration-150 active:z-30 ${
               empty ? "bg-raised text-fg-disabled" : "bg-brand text-[#09090b]"
             }`}
             aria-label={editing ? "Salvar alterações" : "Adicionar ao carrinho"}

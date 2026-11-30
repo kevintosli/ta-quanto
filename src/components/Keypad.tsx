@@ -9,7 +9,7 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { formatAmount } from "../lib/money";
 import { Icon } from "./Icon";
 import { QuantityDrum } from "./QuantityDrum";
@@ -257,8 +257,17 @@ export function Keypad(props: Props) {
   useEffect(() => report(padH.get()));
   const dragging = useRef(false);
   const dragFrom = useRef(0);
+  // When the phone keyboard opens or closes (typing a name), the number pad
+  // hides or comes back at once, before paint: animating it while the
+  // keyboard slides made the screen jump and flashed the list footer.
+  const wasTyping = useRef(typing);
+  useLayoutEffect(() => {
+    if (wasTyping.current === typing) return;
+    wasTyping.current = typing;
+    padH.jump(shown ? openH : 0);
+  }, [typing, shown, openH, padH]);
   useEffect(() => {
-    if (dragging.current) return;
+    if (dragging.current || padH.get() === (shown ? openH : 0)) return;
     const run = animate(padH, shown ? openH : 0, reduce ? { duration: 0 } : SETTLE);
     return () => run.stop();
   }, [shown, openH, padH, reduce]);
@@ -366,7 +375,7 @@ export function Keypad(props: Props) {
             className="relative flex size-14 shrink-0 items-center justify-center rounded-l-3xl rounded-r-lg bg-raised text-fg active:z-30"
             aria-label="Digitar o produto"
             title="Digitar o produto"
-            onClick={() => input.current?.focus()}
+            onClick={() => input.current?.focus({ preventScroll: true })}
           >
             <Icon name="keyboard" grade={150} />
           </Button>
@@ -407,14 +416,36 @@ export function Keypad(props: Props) {
               data-1p-ignore=""
               data-lpignore="true"
               data-form-type="other"
-              className={
-                typing
-                  ? "h-12 min-w-0 flex-1 bg-transparent px-2 text-base leading-relaxed text-fg outline-none placeholder:text-fg-disabled"
-                  : // Tiny and out of the way until used: iOS would otherwise offer
-                    // its text magnifier when the price field is held
-                    "pointer-events-none absolute top-0 left-0 size-px opacity-0 select-none"
-              }
+              // The real input sits, invisible, at the very top of the screen,
+              // and the field below shows what's typed. A focused input near
+              // the bottom makes iOS pan the whole page up to show it above
+              // the keyboard while the app is resizing to the space left:
+              // the screen jumped up and down. At the top there's nothing to
+              // pan. (Also no magnifier when the price field is held.)
+              className="pointer-events-none fixed top-0 left-0 size-px opacity-0 select-none"
             />
+            {typing && (
+              <div
+                className="flex h-12 min-w-0 flex-1 items-center px-2 text-base leading-relaxed"
+                onPointerDown={(e) => {
+                  e.preventDefault(); // keep the keyboard up
+                  input.current?.focus({ preventScroll: true });
+                }}
+                aria-hidden
+              >
+                {name ? (
+                  <>
+                    <span className="min-w-0 truncate whitespace-pre text-fg">{name}</span>
+                    <span className="tq-caret ml-px h-[22px] w-[2px] shrink-0 rounded-full bg-brand" />
+                  </>
+                ) : (
+                  <>
+                    <span className="tq-caret mr-px h-[22px] w-[2px] shrink-0 rounded-full bg-brand" />
+                    <span className="min-w-0 truncate text-fg-disabled">Produto (opcional)</span>
+                  </>
+                )}
+              </div>
+            )}
             {!typing && (
               <button
                 type="button"

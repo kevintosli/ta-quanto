@@ -29,7 +29,7 @@ export function HistoryScreen({ onReused }: { onReused: () => void }) {
       />
       <div
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4"
-        style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
+        style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(var(--tq-bottom) + 16px)" }}
       >
         {history.length === 0 ? (
           <EmptyCard>

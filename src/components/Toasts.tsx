@@ -11,7 +11,7 @@ export function Toasts() {
     <div
       className="pointer-events-none fixed inset-x-0 top-0 z-[400] flex justify-center px-5"
       // Just below the floating header
-      style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 100px)" }}
+      style={{ paddingTop: "calc(var(--tq-top) + 92px)" }}
       role="status"
       aria-live="polite"
     >

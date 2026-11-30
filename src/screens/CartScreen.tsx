@@ -167,7 +167,7 @@ export function CartScreen() {
         data-tq-scroller
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4"
         // Starts right below the floating header, so the top fade shows
-        style={{ marginTop: "calc(env(safe-area-inset-top, 0px) + 92px)" }}
+        style={{ marginTop: "calc(var(--tq-top) + 84px)" }}
       >
         {cart.length > 0 ? (
           // Short lists rest at the bottom, right above the keypad

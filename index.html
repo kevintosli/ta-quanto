@@ -50,8 +50,8 @@
     <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)" href="img/splash/apple-launch-320x568@2x.jpg" />
 
     <!-- Fonts: Geist (text, served from the app: the Google Fonts build drops
-         the stylistic alternates the design uses), Roboto Flex (keypad
-         digits) and Material Symbols (icons) -->
+         the stylistic alternates the design uses) and Roboto Flex (keypad
+         digits). Icons are Lucide SVGs bundled with the app. -->
     <link rel="preload" href="fonts/Geist-Variable-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,11 +59,20 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400&display=swap"
     />
-    <!-- Only the icons the app uses; keep the names in alphabetical order -->
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,280,0..1,-50..200&icon_names=add_shopping_cart,arrow_drop_down,backspace,check,check_circle,close,delete,dialpad,edit,error,expand_more,history,info,keyboard,keyboard_arrow_down,keyboard_arrow_up,music_note,settings,shopping_cart,vibration,volume_up&display=block"
-    />
+    <script>
+      // iOS 26+ (Liquid Glass): bottom controls go closer to the screen edge.
+      // Safari reports "Version/26"; the home-screen app has no version in
+      // its user agent, so fall back to a CSS feature new in Safari 26
+      // (anchor positioning). Every iOS browser runs on the same WebKit.
+      (function () {
+        var ua = navigator.userAgent;
+        var ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        if (!ios) return;
+        var version = Number((ua.match(/Version\/(\d+)/) || [])[1] || 0);
+        var supports = window.CSS && CSS.supports && CSS.supports("anchor-name", "--tq");
+        if (version >= 26 || supports) document.documentElement.setAttribute("data-ios26", "");
+      })();
+    </script>
   </head>
   <body>
     <noscript>O Tá Quanto precisa do JavaScript ligado para funcionar.</noscript>

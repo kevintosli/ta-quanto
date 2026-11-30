@@ -121,26 +121,16 @@ body {
   }
 }
 
-/* Material Symbols (only the icons listed in index.html are downloaded) */
-.ms {
-  font-family: "Material Symbols Rounded";
-  font-weight: normal;
-  font-style: normal;
-  font-size: 28px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  font-feature-settings: "liga";
-  font-variation-settings: "FILL" 0, "wght" 280, "GRAD" 0, "opsz" 28;
-  -webkit-font-smoothing: antialiased;
-  user-select: none;
+/* Edges for the floating parts: the header sits right below the device's
+   status bar and the keypad right above its home indicator. On iOS 26+
+   (Liquid Glass) bottom controls go closer to the edge, like system bars;
+   data-ios26 is set by a script in index.html. */
+:root {
+  --tq-top: max(env(safe-area-inset-top, 0px), 8px);
+  --tq-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
 }
-.ms-fill {
-  font-variation-settings: "FILL" 1, "wght" 280, "GRAD" 0, "opsz" 28;
+:root[data-ios26] {
+  --tq-bottom: 8px;
 }
 
 /* iOS: no text selection, magnifier or callout from long presses on the

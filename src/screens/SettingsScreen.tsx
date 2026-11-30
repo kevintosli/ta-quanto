@@ -42,7 +42,7 @@ export function SettingsScreen() {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <ScreenHeader />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
-        style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 32px)" }}
+        style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(var(--tq-bottom) + 24px)" }}
       >
 
       <Section title="Toque e som">

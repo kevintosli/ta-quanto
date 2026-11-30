@@ -301,7 +301,8 @@ export function Keypad(props: Props) {
       className={`relative flex shrink-0 flex-col ${locked ? "z-[1000]" : "z-10"}`}
       // While naming a product the phone keyboard covers the home indicator,
       // so the field sits right on top of it, with no safe-area gap
-      style={{ paddingBottom: typing ? "8px" : "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
+      // Otherwise right above the home indicator (closer to the edge on iOS 26+)
+      style={{ paddingBottom: typing ? "8px" : "var(--tq-bottom)" }}
     >
       {/* While the quantity is dragged, nothing else can be touched */}
       <AnimatePresence>
@@ -451,7 +452,7 @@ export function Keypad(props: Props) {
             onClick={props.onConfirm}
           >
             {empty ? (
-              <span aria-hidden className="font-digits text-xl">·</span>
+              <Icon name="dot" size={24} />
             ) : (
               <Icon name="check" grade={150} />
             )}
@@ -500,8 +501,8 @@ export function Keypad(props: Props) {
                       <Icon name="delete" />
                     </button>
                   ) : (
-                    <span aria-hidden data-tq-instant className={`${key} font-digits text-xl text-fg-disabled`}>
-                      ·
+                    <span aria-hidden data-tq-instant className={`${key} text-fg-disabled`}>
+                      <Icon name="dot" size={28} />
                     </span>
                   )}
                   <button type="button" className={`${key} font-digits text-xl text-fg`} data-tq-instant {...onPress(() => props.onDigit(0))}>

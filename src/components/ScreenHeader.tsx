@@ -4,7 +4,8 @@ import { SCREENS, useNav } from "../lib/nav";
 import { Icon } from "./Icon";
 
 /** Space the lists leave at the top so they start below the floating header. */
-export const HEADER_SPACE = "calc(env(safe-area-inset-top, 0px) + 96px)";
+/** Header: 80px tall, right below the status bar; lists start 8px under it. */
+export const HEADER_SPACE = "calc(var(--tq-top) + 88px)";
 
 type Props = {
   /** Total and count on the right (optional). */
@@ -42,7 +43,7 @@ export function ScreenHeader({ total, detail }: Props) {
     <div
       ref={root}
       className="pointer-events-none absolute inset-x-4 z-20"
-      style={{ top: "calc(env(safe-area-inset-top, 0px) + 8px)" }}
+      style={{ top: "var(--tq-top)" }}
     >
       <header className="pointer-events-auto flex min-h-20 items-center justify-between gap-3 rounded-[32px] bg-header px-8 py-4 text-on-header shadow-tq">
         <button

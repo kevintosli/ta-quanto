@@ -123,14 +123,15 @@ body {
 
 /* Edges for the floating parts: the header sits right below the device's
    status bar and the keypad right above its home indicator. On iOS 26+
-   (Liquid Glass) bottom controls go closer to the edge, like system bars;
-   data-ios26 is set by a script in index.html. */
+   (Liquid Glass) the bottom controls sit at the very bottom of the screen
+   (0px), over the home indicator, with their own 24px bottom padding as in
+   the Figma design; data-ios26 is set by a script in index.html. */
 :root {
   --tq-top: max(env(safe-area-inset-top, 0px), 8px);
   --tq-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
 }
 :root[data-ios26] {
-  --tq-bottom: 8px;
+  --tq-bottom: 24px;
 }
 
 /* iOS: no text selection, magnifier or callout from long presses on the

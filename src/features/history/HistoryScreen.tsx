@@ -13,12 +13,22 @@ import { SheetHeader } from "../../ui/SheetHeader";
 const DAY = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short" });
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-/** "sex, 28 de nov · 10:00". */
-function when(iso: string) {
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+/** "Hoje, 14:32", "Ontem, 09:10" or "Sáb., 29 de nov." (Figma "Compra"). */
+function when(iso: string, now = new Date()) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return `${DAY.format(date).replace(/\./g, "")} · ${TIME.format(date)}`;
+  if (sameDay(date, now)) return `Hoje, ${TIME.format(date)}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(date, yesterday)) return `Ontem, ${TIME.format(date)}`;
+  return capitalize(DAY.format(date));
 }
+
+/** An open purchase shows this many products, then "+ N produtos". */
+const PREVIEW_ROWS = 6;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -68,6 +78,9 @@ function PurchaseCard({ purchase, open, onToggle }: CardProps) {
   const reduce = useReducedMotion();
   const list = new ItemList(purchase.items);
   const detailsId = `purchase-${purchase.id}`;
+  const [showAll, setShowAll] = useState(false);
+  const hidden = showAll ? 0 : Math.max(0, purchase.items.length - PREVIEW_ROWS);
+  const rows = hidden > 0 ? purchase.items.slice(0, PREVIEW_ROWS) : purchase.items;
 
   const reuse = () => {
     dispatch({ type: "history/reuse", id: purchase.id });
@@ -89,7 +102,7 @@ function PurchaseCard({ purchase, open, onToggle }: CardProps) {
         className="flex w-full items-center gap-3 rounded-[32px] px-5 py-3.5 text-left active:bg-holo"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-medium text-fg-highlight first-letter:uppercase">{when(purchase.finishedAt)}</span>
+          <span className="block text-base font-medium text-fg-highlight">{when(purchase.finishedAt)}</span>
           <span className="block text-sm text-fg-secondary">{plural(list.units(), "produto", "produtos")}</span>
         </span>
         <span className="tabular text-lg font-medium whitespace-nowrap text-fg-highlight">{list.total().formatBRL()}</span>
@@ -108,8 +121,8 @@ function PurchaseCard({ purchase, open, onToggle }: CardProps) {
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
             className="overflow-hidden"
           >
-            <ul className="px-0 pb-2">
-              {purchase.items.map((item) => (
+            <ul>
+              {rows.map((item) => (
                 <li key={item.id}>
                   <ItemColumns
                     className="h-11 px-5 text-fg-secondary"
@@ -120,6 +133,13 @@ function PurchaseCard({ purchase, open, onToggle }: CardProps) {
                 </li>
               ))}
             </ul>
+            {hidden > 0 ? (
+              <button type="button" onClick={() => setShowAll(true)} className="block px-5 pt-1 pb-3 text-sm text-fg-secondary">
+                + {plural(hidden, "produto", "produtos")}
+              </button>
+            ) : (
+              <div className="h-3" />
+            )}
             <div className="flex gap-2 px-4 pb-4">
               <button
                 type="button"

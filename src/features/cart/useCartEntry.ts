@@ -166,6 +166,8 @@ export function useCartEntry() {
 
     finish: () => {
       reset();
+      // Ready for the next purchase: the calculator comes back (Figma "compra finalizada")
+      setKeyboardOpen(true);
       dispatch({ type: "cart/finish", now: new Date().toISOString() });
       notify({ kind: "success", text: "Compra guardada no histórico", undoable: true });
     },

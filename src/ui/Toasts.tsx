@@ -13,7 +13,7 @@ export function Toasts() {
   return (
     <tq-toasts
       className="pointer-events-none fixed inset-x-0 top-0 z-[400] flex justify-center px-5"
-      style={{ paddingTop: "calc(var(--tq-top) + 56px)" }}
+      style={{ paddingTop: "calc(var(--tq-top) + 60px)" }}
       role="status"
       aria-live="polite"
     >
@@ -32,7 +32,7 @@ export function Toasts() {
             </span>
             <span className="min-w-0 truncate">{toast.text}</span>
             {toast.undoable && (
-              <button type="button" onClick={undo} className="tq-press ml-1 rounded-full bg-button px-3 py-1 font-medium">
+              <button type="button" onClick={undo} className="tq-press rounded-full bg-button px-3 py-1 font-medium">
                 Desfazer
               </button>
             )}

@@ -12,12 +12,11 @@ type Props = {
  * "Total"). The chip next to it opens the shopping list.
  */
 export function CartTotal({ list, wishlistSize, onOpenWishlist }: Props) {
-  const empty = list.isEmpty;
   const total = list.total();
   const units = list.units();
   return (
     <tq-cart-total
-      className={`flex h-12 shrink-0 items-center gap-2 px-5 text-base font-medium ${empty ? "text-fg-disabled" : "text-fg-highlight"}`}
+      className="mt-2 flex h-13 shrink-0 items-center gap-2 px-5 text-base font-medium text-fg-highlight"
       aria-label={`Total: ${total.formatBRL()}, ${units} ${units === 1 ? "produto" : "produtos"}`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2">

@@ -26,7 +26,6 @@ const Caret = () => <span aria-hidden className="tq-caret ml-1 h-6 w-0.5 shrink-
 export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingName, onUnitsPress, onPricePress }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const focusName = () => input.current?.focus({ preventScroll: true });
-  const quiet = !draft.isReady && draft.units === 1;
   const unitsActive = padShown && mode === "units";
   const priceActive = padShown && mode === "price" && !typingName;
 
@@ -93,7 +92,7 @@ export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingNa
         aria-expanded={unitsActive}
         onClick={onUnitsPress}
         className={`tabular flex h-full items-center justify-center transition-colors ${
-          unitsActive ? "font-medium text-fg-highlight" : quiet ? "text-fg-secondary" : "text-fg"
+          unitsActive ? "font-medium text-fg-highlight" : "text-fg"
         }`}
       >
         {draft.units}
@@ -105,7 +104,7 @@ export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingNa
         aria-label={`Preço: ${draft.price.formatBRL()}`}
         aria-live="polite"
         onClick={onPricePress}
-        className={`tabular flex h-full min-w-20 items-center justify-end overflow-hidden pr-5 whitespace-nowrap ${
+        className={`tabular flex h-full min-w-[100px] items-center justify-end overflow-hidden pr-5 whitespace-nowrap ${
           draft.price.isZero ? "text-fg-disabled" : "font-medium text-fg-highlight"
         }`}
       >

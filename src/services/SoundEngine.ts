@@ -142,6 +142,28 @@ const SAMPLE: readonly (readonly [SoundName, number])[] = [
   ["finish", 260],
 ];
 
+/** The vibration of the whole SAMPLE: each sound's pulses at its moment. */
+export function samplePattern(): number[] {
+  const pulses: { at: number; ms: number }[] = [];
+  let time = 0;
+  for (const [name, gap] of SAMPLE) {
+    time += gap;
+    let at = time;
+    hapticPattern(name).forEach((ms, i) => {
+      if (i % 2 === 0) pulses.push({ at, ms });
+      at += ms;
+    });
+  }
+  const pattern: number[] = [];
+  let end = pulses[0]?.at ?? 0;
+  for (const { at, ms } of pulses) {
+    if (pattern.length) pattern.push(Math.max(0, at - end));
+    pattern.push(ms);
+    end = at + ms;
+  }
+  return pattern;
+}
+
 /**
  * Plays the app's interface sounds. Browsers only allow sound after a
  * touch, and iOS counts the end of a touch, not its start: call `prime()`

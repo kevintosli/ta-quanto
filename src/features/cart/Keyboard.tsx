@@ -40,9 +40,16 @@ export function Keyboard({ entry }: { entry: CartEntry }) {
     },
   });
 
+  // The bottom safe area (--tq-bottom) is inside the pad's box and the
+  // finish bar's, so as the pad closes its keys slide out through the
+  // bottom edge of the screen instead of being cut above it
+  const [bottomRef, bottom] = useElementHeight<HTMLDivElement>();
+  const hasFinish = !typingName && entry.cart.length > 0;
+  // With nothing to finish, the safe area stays under the handle
+  const boxH = useTransform(drawer.height, (h) => h + bottom * (hasFinish ? Math.min(1, h / size) : 1));
   // Below its normal size the pad is clipped (keys keep their size);
   // above it, the keys grow taller
-  const contentH = useTransform(drawer.height, (h) => Math.max(h, size));
+  const contentH = useTransform(drawer.height, (h) => Math.max(h, size) + bottom);
   const clip = useTransform(drawer.height, (h) => (h >= size - 0.5 ? "visible" : "hidden"));
   const padOpacity = useTransform(drawer.height, [0, size * 0.6], [0, 1]);
 
@@ -51,33 +58,31 @@ export function Keyboard({ entry }: { entry: CartEntry }) {
   const finishHeight = useTransform(drawer.height, (h) => (1 - Math.min(1, h / size)) * finishH);
   const finishOpacity = useTransform(drawer.height, [0, size * 0.6], [1, 0]);
   return (
-    <tq-keyboard
-      className="relative z-10 flex shrink-0 flex-col"
-      // While naming a product the phone keyboard covers the home indicator
-      style={{ paddingBottom: typingName ? "0px" : "var(--tq-bottom)" }}
-    >
+    <tq-keyboard className="relative z-10 flex shrink-0 flex-col">
+      {/* Measures --tq-bottom in px for the boxes below */}
+      <div ref={bottomRef} aria-hidden className="pointer-events-none invisible absolute w-0" style={{ height: "var(--tq-bottom)" }} />
       {!typingName && <DragHandle label="teclado numérico" {...drawer.handle} />}
 
       {!typingName && (
         <motion.div
           className="px-4"
-          style={{ height: drawer.height, overflow: clip, opacity: padOpacity }}
+          style={{ height: boxH, overflow: clip, opacity: padOpacity }}
           inert={!entry.keyboardOpen}
         >
-          <motion.div className="flex flex-col" style={{ height: contentH }}>
+          <motion.div className="flex flex-col" style={{ height: contentH, paddingBottom: "var(--tq-bottom)" }}>
             <NumberPad layout={padLayout(entry)} label={PAD_LABELS[entry.mode]} />
           </motion.div>
         </motion.div>
       )}
 
-      {!typingName && entry.cart.length > 0 && (
+      {hasFinish && (
         <motion.div
           className="overflow-hidden"
           style={{ height: finishHeight, opacity: finishOpacity }}
           inert={entry.keyboardOpen}
           aria-hidden={entry.keyboardOpen}
         >
-          <div ref={finish}>
+          <div ref={finish} style={{ paddingBottom: "var(--tq-bottom)" }}>
             <FinishBar onFinish={entry.finish} onTap={entry.explainFinish} />
           </div>
         </motion.div>

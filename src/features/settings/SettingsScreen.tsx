@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Haptics, haptics as vibration } from "../../services/Haptics";
-import { hapticPattern, soundEngine, type AudioStatus } from "../../services/SoundEngine";
+import { hapticPattern, samplePattern, soundEngine, type AudioStatus } from "../../services/SoundEngine";
 import { useStore } from "../../state/store";
 import { Icon, type IconName } from "../../ui/Icon";
 import { SheetHeader } from "../../ui/SheetHeader";
@@ -94,13 +94,14 @@ export function SettingsScreen() {
             type="button"
             onClick={() => {
               soundEngine.playSample();
+              if (haptics) vibration.play(samplePattern());
               window.setTimeout(() => setTestStatus(soundEngine.status()), 80);
             }}
             className={`${ROW} active:bg-holo`}
           >
             <RowContent
               icon="volume"
-              label="Testar som"
+              label="Testar som e vibração"
               note={testStatus && <span role="status">{AUDIO_STATUS_TEXT[testStatus]}</span>}
             />
           </button>

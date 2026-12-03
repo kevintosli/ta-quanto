@@ -41,11 +41,12 @@
   --tq-key-fn: rgba(244, 244, 245, 0.32);
   /* Pills like "Apagar": Surface/Components/Button Secondary */
   --tq-button: rgba(244, 244, 245, 0.16);
-  /* Status (Tailwind 400 on dark): Content/Success, Warning, Info, Error */
+  /* Status (Tailwind 400 on dark): Content/Success, Warning, Info.
+     Error is the same rose as Destructive (Content/Error → Content/Destructive). */
   --tq-success: #05df72;
   --tq-warning: #ffb900;
   --tq-info: #00bcff;
-  --tq-error: #ff6467;
+  --tq-error: var(--tq-destructive);
   /* The floating header is the one light surface */
   --tq-header: #fafafa;
   --tq-on-header: rgba(9, 9, 11, 0.88);

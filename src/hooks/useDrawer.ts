@@ -94,16 +94,17 @@ export function useDrawer({ open, onOpenChange, size, maxExtra = 0, extra = 0, o
 
 /** Natural height of an element (px), kept up to date as it changes. */
 export function useElementHeight<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+  // A callback ref: the element may mount later than the hook (the finish
+  // bar only shows once the cart has products), and must be measured then.
+  const [el, setEl] = useState<T | null>(null);
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const measure = () => setHeight(el.offsetHeight);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-  return [ref, height] as const;
+  }, [el]);
+  return [setEl, height] as const;
 }

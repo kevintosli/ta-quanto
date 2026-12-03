@@ -10,7 +10,7 @@ type Props = {
   onTap?: () => void;
 };
 
-const KNOB = 56;
+const KNOB = 64;
 const INSET = 4;
 const RESET = { type: "spring", stiffness: 500, damping: 40 } as const;
 
@@ -47,9 +47,9 @@ export function SwipeToConfirm({ label, icon, onConfirm, onTap }: Props) {
   };
 
   return (
-    <div ref={track} className="relative flex h-16 w-full items-center rounded-full bg-card select-none">
+    <div ref={track} className="relative flex h-18 w-full items-center rounded-full bg-card select-none">
       <motion.span aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: trail }} />
-      <motion.span aria-hidden className="relative pl-[76px] text-base text-fg-secondary" style={{ opacity: labelOpacity }}>
+      <motion.span aria-hidden className="relative pl-[84px] text-base text-fg-secondary" style={{ opacity: labelOpacity }}>
         {label}
       </motion.span>
       <motion.div
@@ -81,7 +81,7 @@ export function SwipeToConfirm({ label, icon, onConfirm, onTap }: Props) {
         }}
         onBlur={reset}
       >
-        <Icon name={icon} size={24} />
+        <Icon name={icon} size={28} onLight />
       </motion.div>
     </div>
   );

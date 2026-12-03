@@ -77,7 +77,7 @@ export function PurchasedList({ items, selectedId, onSelect, onEdit, onRemove }:
 
   // Animate UI scroll fade: rows fade out at the edge they scroll past. No
   // blur: per-row blur filters in a masked list draw magenta seams in Safari.
-  useScrollFade(scroller, { size: 40, blur: 0, enabled: hasItems });
+  useScrollFade(scroller, { size: 64, blur: 0, enabled: hasItems }); // Figma "Esmaecer topo"
   useKeepInView(scroller, selectedId, hasItems);
   useRiseIn(
     items.map((item) => item.id),

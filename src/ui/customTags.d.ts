@@ -33,6 +33,7 @@ declare module "react" {
       "tq-top-bar": Tag;
       "tq-number-pad": Tag;
       "tq-finish-bar": Tag;
+      "tq-open-pad": Tag;
       "tq-row-menu": Tag;
       "tq-toasts": Tag;
       "tq-sheet-header": Tag;

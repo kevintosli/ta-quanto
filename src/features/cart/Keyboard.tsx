@@ -5,6 +5,7 @@ import { repository } from "../../state/AppRepository";
 import { DragHandle } from "../../ui/DragHandle";
 import { NumberPad } from "../../ui/NumberPad";
 import { FinishBar } from "./FinishBar";
+import { OpenPadBar } from "./OpenPadBar";
 import { PAD_LABELS, padLayout } from "./padLayouts";
 import type { CartEntry } from "./useCartEntry";
 
@@ -41,22 +42,22 @@ export function Keyboard({ entry }: { entry: CartEntry }) {
   });
 
   // The bottom safe area (--tq-bottom) is inside the pad's box and the
-  // finish bar's, so as the pad closes its keys slide out through the
+  // bar's below it, so as the pad closes its keys slide out through the
   // bottom edge of the screen instead of being cut above it
   const [bottomRef, bottom] = useElementHeight<HTMLDivElement>();
-  const hasFinish = !typingName && entry.cart.length > 0;
-  // With nothing to finish, the safe area stays under the handle
-  const boxH = useTransform(drawer.height, (h) => h + bottom * (hasFinish ? Math.min(1, h / size) : 1));
+  const boxH = useTransform(drawer.height, (h) => h + bottom * Math.min(1, h / size));
   // Below its normal size the pad is clipped (keys keep their size);
   // above it, the keys grow taller
   const contentH = useTransform(drawer.height, (h) => Math.max(h, size) + bottom);
   const clip = useTransform(drawer.height, (h) => (h >= size - 0.5 ? "visible" : "hidden"));
   const padOpacity = useTransform(drawer.height, [0, size * 0.6], [0, 1]);
 
-  // The finish bar grows in as the pad closes
-  const [finish, finishH] = useElementHeight<HTMLDivElement>();
-  const finishHeight = useTransform(drawer.height, (h) => (1 - Math.min(1, h / size)) * finishH);
-  const finishOpacity = useTransform(drawer.height, [0, size * 0.6], [1, 0]);
+  // Closed, a bar takes the pad's place, growing in as it closes: slide to
+  // finish the purchase, or (nothing to finish) tap or pull to type. Either
+  // way the handle stays well above the phone's home bar.
+  const [bar, barH] = useElementHeight<HTMLDivElement>();
+  const barHeight = useTransform(drawer.height, (h) => (1 - Math.min(1, h / size)) * barH);
+  const barOpacity = useTransform(drawer.height, [0, size * 0.6], [1, 0]);
   return (
     <tq-keyboard className="relative z-10 flex shrink-0 flex-col">
       {/* Measures --tq-bottom in px for the boxes below */}
@@ -75,15 +76,19 @@ export function Keyboard({ entry }: { entry: CartEntry }) {
         </motion.div>
       )}
 
-      {hasFinish && (
+      {!typingName && (
         <motion.div
           className="overflow-hidden"
-          style={{ height: finishHeight, opacity: finishOpacity }}
+          style={{ height: barHeight, opacity: barOpacity }}
           inert={entry.keyboardOpen}
           aria-hidden={entry.keyboardOpen}
         >
-          <div ref={finish} style={{ paddingBottom: "var(--tq-bottom)" }}>
-            <FinishBar onFinish={entry.finish} onTap={entry.explainFinish} />
+          <div ref={bar} style={{ paddingBottom: "var(--tq-bottom)" }}>
+            {entry.cart.length > 0 ? (
+              <FinishBar onFinish={entry.finish} onTap={entry.explainFinish} />
+            ) : (
+              <OpenPadBar {...drawer.handle} />
+            )}
           </div>
         </motion.div>
       )}

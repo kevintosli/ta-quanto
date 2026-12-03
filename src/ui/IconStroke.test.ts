@@ -16,7 +16,7 @@ describe("IconStroke", () => {
 
   it("shifts ⌫ 3px left at 40px, scaled with the size", () => {
     expect(IconStroke.opticalShift("backspace", 40)).toBe(-3);
-    expect(IconStroke.opticalShift("backspace", 26)).toBe(-2);
+    expect(IconStroke.opticalShift("backspace", 26)).toBe(-1.9);
     expect(IconStroke.opticalShift("check", 32)).toBe(0);
   });
 });

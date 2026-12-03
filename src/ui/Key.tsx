@@ -12,7 +12,7 @@ const TONES: Record<KeyTone, string> = {
 
 type KeyProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: KeyTone };
 
-/** One key of the number pad; grows 1.5× while pressed (see .tq-press). */
+/** One key (labels are text-xl: keep IconStroke.KEY_TEXT_PX in sync) of the number pad; grows 1.5× while pressed (see .tq-press). */
 export function Key({ tone = "default", className = "", children, ...rest }: KeyProps) {
   return (
     <button

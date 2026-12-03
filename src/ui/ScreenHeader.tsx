@@ -55,7 +55,7 @@ export function ScreenHeader({ total, detail }: Props) {
         >
           <h1 className="truncate text-xl font-medium text-fg-highlight">{current.label}</h1>
           <motion.span animate={{ rotate: open ? 180 : 0 }} className="flex">
-            <Icon name="chevron-down" />
+            <Icon name="chevron-down" text="heading" />
           </motion.span>
         </button>
         {total && (
@@ -91,7 +91,7 @@ export function ScreenHeader({ total, detail }: Props) {
                     }}
                     className="flex h-12 w-full items-center gap-3 rounded-full px-4 text-left text-base active:bg-holo"
                   >
-                    <Icon name={screen.icon} strong={active} />
+                    <Icon name={screen.icon} text={active ? "body-strong" : "body"} />
                     <span className={`flex-1 ${active ? "font-medium text-fg-highlight" : ""}`}>{screen.label}</span>
                     {active && <Icon name="check" size={20} />}
                   </button>

@@ -31,10 +31,10 @@ const ON_LIGHT_EXTRA = 0.2; // dark line on a light fill looks thinner (irradiat
 /**
  * Optical alignment: shift some glyphs off the geometric centre so they look
  * centred. ⌫ has its point on the left, so its weight sits to the right:
- * 3px to the left on a 32px icon, scaled with the size.
+ * 3px to the left on a 40px icon (Figma), scaled with the size.
  */
 const OPTICAL_SHIFT_PER_PX: Partial<Record<string, number>> = {
-  backspace: -3 / 32,
+  backspace: -3 / 40,
 };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Feedback } from "../services/Feedback";
+import { haptics } from "../services/Haptics";
 import { soundEngine } from "../services/SoundEngine";
 import { repository } from "./AppRepository";
 import { reducer, type Action } from "./reducer";
@@ -84,7 +85,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { toast, notify, dismiss } = useToast();
   usePersistence(state);
 
-  const feedback = useMemo(() => new Feedback(state.settings, soundEngine), [state.settings]);
+  const feedback = useMemo(() => new Feedback(state.settings, soundEngine, haptics), [state.settings]);
   useAudioUnlock(feedback, state.settings.sound);
 
   const undo = useCallback(() => {

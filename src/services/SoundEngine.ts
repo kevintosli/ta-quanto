@@ -1,6 +1,8 @@
-// Short sounds synthesized with Web Audio, so there is nothing to download:
-// a soft wooden "tock" for each quantity step (think of a quartz wall clock)
-// and a dry click for the number keys.
+// Every sound of the app lives in this file, and so does the vibration that
+// goes with it: the vibration is worked out from the sound (hapticPattern),
+// so the two always match. Sounds are synthesized with Web Audio, so there
+// is nothing to download: each one is a short recipe of tones and noise
+// bursts, listed in SOUNDS below.
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -8,18 +10,147 @@ export type AudioStatus = "unsupported" | "not-started" | "running" | "suspended
 
 /** Overall loudness (1 = full scale at the peak). */
 const LEVEL = 0.82;
-/** Pitch of the quantity tick, in hertz. */
-const PITCH = 250;
+
+/** A small random detune (±spread/2) so repeated sounds don't feel synthetic. */
+const jitter = (value: number, spread: number) => value * (1 + (Math.random() - 0.5) * spread);
+
+type Tone = {
+  wave: OscillatorType;
+  /** Starting pitch (Hz). */
+  pitch: number;
+  /** Pitch at the end of the bend, as a ratio of the start. */
+  bend: number;
+  /** How long the bend takes (s). */
+  bendTime: number;
+  /** Partials as [multiple of the pitch, level]. */
+  partials?: readonly (readonly [number, number])[];
+  peak: number;
+  attack: number;
+  /** Time until silent (s). */
+  decay: number;
+};
+
+type Noise = { frequency: number; q: number; level: number; length: number };
+
+/** What a sound recipe can play. */
+interface Synth {
+  tone(when: number, tone: Tone): void;
+  noise(when: number, noise: Noise): void;
+}
+
+/** The click of a key: a burst of noise and a short knock at `pitch`. */
+const click = (s: Synth, when: number, pitch: number) => {
+  s.noise(when, { frequency: jitter(pitch * 2.9, 0.06), q: 0.9, level: 0.95, length: 0.012 });
+  s.tone(when, { wave: "triangle", pitch, bend: 0.64, bendTime: 0.02, peak: 0.7, attack: 0.001, decay: 0.025 });
+};
+
+/**
+ * The sounds, by name. They share one family (a click on a wooden key) and
+ * differ in pitch and weight, like the keys of the iPhone keyboard.
+ */
+export const SOUNDS = {
+  /** A number key: a dry click with a very short knock for weight. */
+  key: (s: Synth, when: number) => click(s, when, 1100),
+
+  /** ⌫ and C/AC: the same click, deeper and softer, so erasing sounds different. */
+  erase: (s: Synth, when: number) => {
+    s.noise(when, { frequency: jitter(1500, 0.06), q: 0.8, level: 0.7, length: 0.014 });
+    s.tone(when, { wave: "triangle", pitch: 600, bend: 0.62, bendTime: 0.03, peak: 0.8, attack: 0.001, decay: 0.045 });
+  },
+
+  /**
+   * One quantity step: a soft wooden "tock" (think of a quartz wall clock).
+   * The 500 Hz harmonic lets small phone speakers (weak below ~300 Hz)
+   * still suggest the 250 Hz pitch; the slight downward bend is struck wood.
+   */
+  step: (s: Synth, when: number) => {
+    s.tone(when, {
+      wave: "sine",
+      pitch: jitter(250, 0.03),
+      bend: 0.94,
+      bendTime: 0.06,
+      partials: [
+        [1, 1],
+        [2, 0.7],
+      ],
+      peak: 0.75,
+      attack: 0.003,
+      decay: 0.07,
+    });
+    s.noise(when, { frequency: 1800, q: 1, level: 0.25, length: 0.008 });
+  },
+
+  /** Purchase finished: two key clicks going up, like a "done". */
+  finish: (s: Synth, when: number) => {
+    click(s, when, 1100);
+    click(s, when + 0.09, 1480);
+  },
+} as const;
+
+export type SoundName = keyof typeof SOUNDS;
+
+/** Hits closer than this (s) are felt as one. */
+const SAME_HIT = 0.005;
+/** A hit that rings for 1 s would vibrate this long (ms): heavier sounds buzz longer. */
+const PULSE_PER_SECOND = 400;
+const PULSE_MIN = 6;
+const PULSE_MAX = 24;
+
+const patterns = new Map<SoundName, number[]>();
+
+/**
+ * The vibration that imitates a sound, for navigator.vibrate: one pulse per
+ * hit of the sound, at the same moments, as long as the hit rings (a deeper,
+ * longer sound vibrates longer). E.g. key → [10], finish → [10, 80, 10].
+ */
+export function hapticPattern(name: SoundName): number[] {
+  const cached = patterns.get(name);
+  if (cached) return cached;
+  const hits: { at: number; rings: number }[] = [];
+  SOUNDS[name](
+    {
+      tone: (at, tone) => hits.push({ at, rings: tone.decay }),
+      noise: (at, noise) => hits.push({ at, rings: noise.length }),
+    },
+    0
+  );
+  hits.sort((a, b) => a.at - b.at);
+  const merged: { at: number; rings: number }[] = [];
+  for (const hit of hits) {
+    const last = merged.at(-1);
+    if (last && hit.at - last.at < SAME_HIT) last.rings = Math.max(last.rings, hit.rings);
+    else merged.push({ ...hit });
+  }
+  const pattern: number[] = [];
+  let end = 0;
+  for (const { at, rings } of merged) {
+    const start = Math.round(at * 1000);
+    const pulse = Math.min(PULSE_MAX, Math.max(PULSE_MIN, Math.round(rings * PULSE_PER_SECOND)));
+    if (pattern.length) pattern.push(Math.max(0, start - end));
+    pattern.push(pulse);
+    end = start + pulse;
+  }
+  patterns.set(name, pattern);
+  return pattern;
+}
+
+/** What "Testar som" plays, in order, with the gap before each (ms). */
+const SAMPLE: readonly (readonly [SoundName, number])[] = [
+  ["key", 60],
+  ["erase", 200],
+  ["step", 200],
+  ["finish", 260],
+];
 
 /**
  * Plays the app's interface sounds. Browsers only allow sound after a
  * touch, and iOS counts the end of a touch, not its start: call `prime()`
  * from such events (cheap once audio runs). Sounds are silent until then.
  */
-export class SoundEngine {
+export class SoundEngine implements Synth {
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
-  private noise: AudioBuffer | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
 
   private static audioContextClass(): typeof AudioContext | undefined {
     if (typeof window === "undefined") return undefined;
@@ -36,7 +167,7 @@ export class SoundEngine {
       master.gain.value = LEVEL;
       master.connect(this.context.destination);
       this.output = master;
-      this.noise = this.makeNoise(this.context);
+      this.noiseBuffer = SoundEngine.makeNoise(this.context);
     }
     if (this.context.state === "running") return;
     // "suspended" before a valid gesture, "interrupted" on iOS after a call,
@@ -56,71 +187,49 @@ export class SoundEngine {
     return this.context.state as AudioStatus;
   }
 
-  /** One quantity step: a 250 Hz body with a mechanical click. */
-  tick() {
-    this.play((context, out, noise, when) => {
-      // A 500 Hz harmonic lets small phone speakers (weak below ~300 Hz)
-      // still suggest the pitch; a tiny detune keeps ticks from sounding
-      // synthetic.
-      const pitch = PITCH * (1 + (Math.random() - 0.5) * 0.03);
-      const body = context.createGain();
-      body.gain.setValueAtTime(0.0001, when);
-      body.gain.exponentialRampToValueAtTime(0.75, when + 0.003);
-      body.gain.exponentialRampToValueAtTime(0.0001, when + 0.07);
-      body.connect(out);
-      for (const [multiple, level] of [[1, 1], [2, 0.7]] as const) {
-        const osc = context.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(pitch * multiple, when);
-        // Slight downward bend, like struck wood or plastic
-        osc.frequency.exponentialRampToValueAtTime(pitch * multiple * 0.94, when + 0.06);
-        const gain = context.createGain();
-        gain.gain.value = level;
-        osc.connect(gain).connect(body);
-        osc.start(when);
-        osc.stop(when + 0.08);
-      }
-      this.noiseBurst(context, out, noise, when, 1800, 1, 0.25, 0.008);
-    });
+  /** Play one of the SOUNDS now (silent until audio runs). */
+  play(name: SoundName) {
+    if (this.context?.state !== "running") return;
+    SOUNDS[name](this, this.context.currentTime);
   }
 
-  /** One number key: a dry click with a very short knock for weight. */
-  keyClick() {
-    this.play((context, out, noise, when) => {
-      this.noiseBurst(context, out, noise, when, 3200 * (1 + (Math.random() - 0.5) * 0.06), 0.9, 0.95, 0.012);
-      const knock = context.createOscillator();
-      knock.type = "triangle";
-      knock.frequency.setValueAtTime(1100, when);
-      knock.frequency.exponentialRampToValueAtTime(700, when + 0.02);
+  /** Let people hear every sound once ("Testar som" and turning sound on). */
+  playSample() {
+    this.prime();
+    let delay = 0;
+    for (const [name, gap] of SAMPLE) {
+      delay += gap;
+      window.setTimeout(() => this.play(name), delay);
+    }
+  }
+
+  tone(when: number, { wave, pitch, bend, bendTime, partials = [[1, 1]], peak, attack, decay }: Tone) {
+    const { context, output } = this;
+    if (!context || !output) return;
+    const body = context.createGain();
+    body.gain.setValueAtTime(0.0001, when);
+    body.gain.exponentialRampToValueAtTime(peak, when + attack);
+    body.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+    body.connect(output);
+    for (const [multiple, level] of partials) {
+      const osc = context.createOscillator();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(pitch * multiple, when);
+      osc.frequency.exponentialRampToValueAtTime(pitch * multiple * bend, when + bendTime);
       const gain = context.createGain();
-      gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.exponentialRampToValueAtTime(0.7, when + 0.001);
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.025);
-      knock.connect(gain).connect(out);
-      knock.start(when);
-      knock.stop(when + 0.03);
-    });
-  }
-
-  private play(schedule: (context: AudioContext, out: AudioNode, noise: AudioBuffer, when: number) => void) {
-    const { context, output, noise } = this;
-    if (!context || !output || !noise || context.state !== "running") return;
-    schedule(context, output, noise, context.currentTime);
+      gain.gain.value = level;
+      osc.connect(gain).connect(body);
+      osc.start(when);
+      osc.stop(when + decay + 0.01);
+    }
   }
 
   /** A band-passed burst of noise: the attack of a click. */
-  private noiseBurst(
-    context: AudioContext,
-    out: AudioNode,
-    noise: AudioBuffer,
-    when: number,
-    frequency: number,
-    q: number,
-    level: number,
-    length: number
-  ) {
+  noise(when: number, { frequency, q, level, length }: Noise) {
+    const { context, output, noiseBuffer } = this;
+    if (!context || !output || !noiseBuffer) return;
     const source = context.createBufferSource();
-    source.buffer = noise;
+    source.buffer = noiseBuffer;
     const filter = context.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.value = frequency;
@@ -128,12 +237,12 @@ export class SoundEngine {
     const gain = context.createGain();
     gain.gain.setValueAtTime(level, when);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + length);
-    source.connect(filter).connect(gain).connect(out);
+    source.connect(filter).connect(gain).connect(output);
     source.start(when);
   }
 
   /** 12 ms of white noise. */
-  private makeNoise(context: BaseAudioContext): AudioBuffer {
+  private static makeNoise(context: BaseAudioContext): AudioBuffer {
     const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.012), context.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;

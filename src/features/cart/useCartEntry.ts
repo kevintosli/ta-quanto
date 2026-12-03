@@ -38,7 +38,7 @@ export function useCartEntry() {
   };
 
   const typeDigit = (digit: number) => {
-    feedback.key();
+    feedback.play("key");
     if (mode === "units") {
       const next = draft.typeUnitsDigit(digit);
       if (!next) return notify({ kind: "alert", text: `A quantidade máxima é ${Units.MAX}` });
@@ -52,7 +52,7 @@ export function useCartEntry() {
   };
 
   const erase = () => {
-    feedback.key();
+    feedback.play("erase");
     setDraft((d) => (mode === "units" ? d.eraseUnitsDigit() : d.erasePriceDigit()));
   };
 
@@ -64,7 +64,7 @@ export function useCartEntry() {
       if (direction > 0) notify({ kind: "alert", text: `A quantidade máxima é ${Units.MAX}` });
       return;
     }
-    feedback.step();
+    feedback.play("step");
     setDraft(next);
   };
 
@@ -131,7 +131,7 @@ export function useCartEntry() {
      * With nothing typed it shows "AC" and cancels the product (or stops editing).
      */
     clear: () => {
-      feedback.key();
+      feedback.play("erase");
       // Like a calculator: C clears what was typed; with nothing typed it is AC.
       if (!canErase) reset();
       else if (mode === "units") setDraft((d) => d.withUnits(Units.MIN).startTypingUnits());
@@ -168,6 +168,7 @@ export function useCartEntry() {
       reset();
       // Ready for the next purchase: the calculator comes back (Figma "compra finalizada")
       setKeyboardOpen(true);
+      feedback.play("finish");
       dispatch({ type: "cart/finish", now: new Date().toISOString() });
       notify({ kind: "success", text: "Compra guardada no histórico", undoable: true });
     },

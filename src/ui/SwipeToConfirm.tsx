@@ -33,10 +33,8 @@ export function SwipeToConfirm({ label, icon, onConfirm, onTap }: Props) {
   }, []);
 
   const reset = () => animate(x, 0, RESET);
-  const confirm = () => {
-    if ("vibrate" in navigator) navigator.vibrate(30);
-    onConfirm();
-  };
+  // Its sound and vibration come with onConfirm (the "finish" feedback)
+  const confirm = () => onConfirm();
   const step = (amount: number) => {
     const next = Math.min(range, Math.max(0, x.get() + range * amount));
     x.set(next);

@@ -1,26 +1,19 @@
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Feedback } from "../../services/Feedback";
-import { soundEngine, type AudioStatus } from "../../services/SoundEngine";
+import { Haptics, haptics as vibration } from "../../services/Haptics";
+import { hapticPattern, soundEngine, type AudioStatus } from "../../services/SoundEngine";
 import { useStore } from "../../state/store";
 import { Icon, type IconName } from "../../ui/Icon";
 import { SheetHeader } from "../../ui/SheetHeader";
 
 const AUDIO_STATUS_TEXT: Record<AudioStatus, string> = {
-  running: "Áudio ativo: você deve ter ouvido um clique e um tique",
+  running: "Áudio ativo: você deve ter ouvido a tecla, o apagar, o tique e o finalizar",
   suspended: "Áudio bloqueado pelo navegador (estado: suspended)",
   interrupted: "Áudio interrompido pelo sistema (estado: interrupted)",
   "not-started": "O áudio ainda não foi iniciado",
   unsupported: "Este navegador não tem suporte a áudio",
   closed: "Áudio encerrado (estado: closed)",
 };
-
-/** Let people hear what the sounds are like: a key click, then a tick. */
-function playSample() {
-  soundEngine.prime();
-  window.setTimeout(() => soundEngine.keyClick(), 60);
-  window.setTimeout(() => soundEngine.tick(), 260);
-}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -80,12 +73,12 @@ export function SettingsScreen() {
         <Section title="Toque e som">
           <Toggle
             icon="vibrate"
-            label="Vibrar ao ajustar quantidade"
-            note={Feedback.canVibrate ? undefined : "Este aparelho não vibra pelo navegador"}
+            label="Vibração do teclado e quantidade"
+            note={Haptics.supported ? undefined : "Este aparelho não vibra pelo navegador"}
             checked={haptics}
             onChange={(on) => {
               dispatch({ type: "settings", settings: { haptics: on } });
-              if (on && Feedback.canVibrate) navigator.vibrate(15);
+              if (on) vibration.play(hapticPattern("key"));
             }}
           />
           <Toggle
@@ -94,13 +87,13 @@ export function SettingsScreen() {
             checked={sound}
             onChange={(on) => {
               dispatch({ type: "settings", settings: { sound: on } });
-              if (on) playSample();
+              if (on) soundEngine.playSample();
             }}
           />
           <button
             type="button"
             onClick={() => {
-              playSample();
+              soundEngine.playSample();
               window.setTimeout(() => setTestStatus(soundEngine.status()), 80);
             }}
             className={`${ROW} active:bg-holo`}
@@ -120,7 +113,7 @@ export function SettingsScreen() {
             onClick={() => {
               if (!confirmClear) {
                 setConfirmClear(true);
-                feedback.vibrate(10);
+                feedback.play("erase");
                 return;
               }
               setConfirmClear(false);
@@ -142,7 +135,7 @@ export function SettingsScreen() {
 
         <Section title="Sobre">
           <div className={ROW}>
-            <RowContent icon="info" label={`Tá Quanto v${__APP_VERSION__}`} note={`De coração brasileiro © Kevito ${new Date().getFullYear()}`} />
+            <RowContent icon="info" label={`Tá Quanto v${__APP_VERSION__}${import.meta.env.MODE === "teste" ? " · teste" : ""}`} note={`De coração brasileiro © Kevito ${new Date().getFullYear()}`} />
           </div>
         </Section>
       </div>

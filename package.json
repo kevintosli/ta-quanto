@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:teste": "node scripts/build-teste.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "icons": "python3 scripts/icons.py"

@@ -9,10 +9,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Feedback } from "../services/Feedback";
+import { soundEngine } from "../services/SoundEngine";
+import { repository } from "./AppRepository";
 import { reducer, type Action } from "./reducer";
-import { loadState, saveCart, saveHistory, saveSettings } from "./storage";
-import { keyClick, primeTick, tick } from "../lib/tick";
-import type { State } from "./types";
+import type { State } from "./State";
 
 export type ToastKind = "info" | "success" | "alert";
 export type Toast = {
@@ -29,28 +30,18 @@ type Store = {
   toast: Toast | null;
   notify: (toast: Omit<Toast, "id">, duration?: number) => void;
   dismiss: () => void;
+  /** Revert the last destructive action and hide its message. */
   undo: () => void;
-  vibrate: (ms?: number) => void;
-  /** Feedback for one step of the quantity: tick sound and/or vibration. */
-  step: () => void;
-  /** Feedback for a number pad key: click sound. */
-  key: () => void;
-  /** Unlock audio; call from a touch before the first step. */
-  primeStep: () => void;
+  feedback: Feedback;
 };
 
 const StoreContext = createContext<Store | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, loadState);
+/** One message at a time, hidden after a while (longer when it can be undone). */
+function useToast() {
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<number | undefined>(undefined);
-
-  // Persist each part only when it changes
-  useEffect(() => saveCart(state.cart), [state.cart]);
-  useEffect(() => saveHistory(state.history), [state.history]);
-  useEffect(() => saveSettings(state.settings), [state.settings]);
-
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const dismiss = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -60,55 +51,55 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const notify = useCallback<Store["notify"]>((next, duration) => {
     window.clearTimeout(timer.current);
     setToast({ ...next, id: Date.now() });
-    timer.current = window.setTimeout(
-      () => setToast(null),
-      duration ?? (next.undoable ? 5000 : 2200)
-    );
+    timer.current = window.setTimeout(() => setToast(null), duration ?? (next.undoable ? 5000 : 2200));
   }, []);
+
+  return { toast, notify, dismiss };
+}
+
+/** Save each part of the state only when it changes. */
+function usePersistence(state: State) {
+  useEffect(() => repository.saveCart(state.cart), [state.cart]);
+  useEffect(() => repository.saveWishlist(state.wishlist), [state.wishlist]);
+  useEffect(() => repository.saveHistory(state.history), [state.history]);
+  useEffect(() => repository.saveSettings(state.settings), [state.settings]);
+}
+
+/**
+ * Unlock audio on any touch, anywhere: iOS only allows it from the end of a
+ * touch or a click, which a drag alone may never produce.
+ */
+function useAudioUnlock(feedback: Feedback, enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const unlock = () => feedback.prime();
+    const events = ["touchend", "pointerup", "click", "keydown"] as const;
+    events.forEach((type) => window.addEventListener(type, unlock, { capture: true, passive: true }));
+    return () => events.forEach((type) => window.removeEventListener(type, unlock, { capture: true }));
+  }, [feedback, enabled]);
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, undefined, () => repository.load());
+  const { toast, notify, dismiss } = useToast();
+  usePersistence(state);
+
+  const feedback = useMemo(() => new Feedback(state.settings, soundEngine), [state.settings]);
+  useAudioUnlock(feedback, state.settings.sound);
 
   const undo = useCallback(() => {
     dispatch({ type: "undo" });
     dismiss();
   }, [dismiss]);
 
-  const haptics = state.settings.haptics;
-  const vibrate = useCallback(
-    (ms = 8) => {
-      if (haptics && "vibrate" in navigator) navigator.vibrate(ms);
-    },
-    [haptics]
-  );
-
-  const sound = state.settings.sound;
-  const step = useCallback(() => {
-    if (sound) tick();
-    vibrate(5);
-  }, [sound, vibrate]);
-  const key = useCallback(() => {
-    if (sound) keyClick();
-  }, [sound]);
-  const primeStep = useCallback(() => {
-    if (sound) primeTick();
-  }, [sound]);
-
-  // Unlock audio on any touch, anywhere: iOS only allows it from the end of
-  // a touch or a click, which the quantity drag alone may never produce.
-  useEffect(() => {
-    if (!sound) return;
-    const unlock = () => primeTick();
-    const events = ["touchend", "pointerup", "click", "keydown"] as const;
-    events.forEach((type) => window.addEventListener(type, unlock, { capture: true, passive: true }));
-    return () => events.forEach((type) => window.removeEventListener(type, unlock, { capture: true }));
-  }, [sound]);
-
   const value = useMemo(
-    () => ({ state, dispatch, toast, notify, dismiss, undo, vibrate, step, key, primeStep }),
-    [state, toast, notify, dismiss, undo, vibrate, step, key, primeStep]
+    () => ({ state, dispatch, toast, notify, dismiss, undo, feedback }),
+    [state, toast, notify, dismiss, undo, feedback]
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
-export function useStore() {
+export function useStore(): Store {
   const store = useContext(StoreContext);
   if (!store) throw new Error("useStore must be used inside <StoreProvider>");
   return store;

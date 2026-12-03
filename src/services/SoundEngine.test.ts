@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hapticPattern, SOUNDS, type SoundName } from "./SoundEngine";
+import { hapticPattern, samplePattern, SOUNDS, type SoundName } from "./SoundEngine";
 
 /** Records what a recipe plays instead of making sound. */
 function record(name: SoundName) {
@@ -31,5 +31,12 @@ describe("SOUNDS", () => {
     expect(hapticPattern("erase")[0]).toBeGreaterThan(hapticPattern("key")[0]);
     // Two clicks 90 ms apart: pulse, pause, pulse
     expect(hapticPattern("finish")).toEqual([10, 80, 10]);
+  });
+
+  it("the sample vibrates once per sound, twice for finish", () => {
+    const pattern = samplePattern();
+    const pulses = pattern.filter((_, i) => i % 2 === 0);
+    expect(pulses).toHaveLength(5);
+    expect(pattern.every((ms) => ms >= 0)).toBe(true);
   });
 });

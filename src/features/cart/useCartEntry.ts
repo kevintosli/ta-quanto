@@ -52,7 +52,7 @@ export function useCartEntry() {
   };
 
   const erase = () => {
-    feedback.key();
+    feedback.erase();
     setDraft((d) => (mode === "units" ? d.eraseUnitsDigit() : d.erasePriceDigit()));
   };
 
@@ -131,7 +131,7 @@ export function useCartEntry() {
      * With nothing typed it shows "AC" and cancels the product (or stops editing).
      */
     clear: () => {
-      feedback.key();
+      feedback.erase();
       // Like a calculator: C clears what was typed; with nothing typed it is AC.
       if (!canErase) reset();
       else if (mode === "units") setDraft((d) => d.withUnits(Units.MIN).startTypingUnits());

@@ -22,12 +22,17 @@ export class Feedback {
 
   /** A number key was pressed. */
   key() {
-    if (this.settings.sound) this.sound.keyClick();
+    if (this.settings.sound) this.sound.play("key");
+  }
+
+  /** ⌫ or C/AC was pressed. */
+  erase() {
+    if (this.settings.sound) this.sound.play("erase");
   }
 
   /** The quantity changed by one step. */
   step() {
-    if (this.settings.sound) this.sound.tick();
+    if (this.settings.sound) this.sound.play("step");
     this.vibrate(5);
   }
 

@@ -7,20 +7,13 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { SheetHeader } from "../../ui/SheetHeader";
 
 const AUDIO_STATUS_TEXT: Record<AudioStatus, string> = {
-  running: "Áudio ativo: você deve ter ouvido um clique e um tique",
+  running: "Áudio ativo: você deve ter ouvido uma tecla, o apagar e um tique",
   suspended: "Áudio bloqueado pelo navegador (estado: suspended)",
   interrupted: "Áudio interrompido pelo sistema (estado: interrupted)",
   "not-started": "O áudio ainda não foi iniciado",
   unsupported: "Este navegador não tem suporte a áudio",
   closed: "Áudio encerrado (estado: closed)",
 };
-
-/** Let people hear what the sounds are like: a key click, then a tick. */
-function playSample() {
-  soundEngine.prime();
-  window.setTimeout(() => soundEngine.keyClick(), 60);
-  window.setTimeout(() => soundEngine.tick(), 260);
-}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -94,13 +87,13 @@ export function SettingsScreen() {
             checked={sound}
             onChange={(on) => {
               dispatch({ type: "settings", settings: { sound: on } });
-              if (on) playSample();
+              if (on) soundEngine.playSample();
             }}
           />
           <button
             type="button"
             onClick={() => {
-              playSample();
+              soundEngine.playSample();
               window.setTimeout(() => setTestStatus(soundEngine.status()), 80);
             }}
             className={`${ROW} active:bg-holo`}

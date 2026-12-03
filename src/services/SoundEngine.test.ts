@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { SOUNDS, type SoundName } from "./SoundEngine";
+
+/** Records what a recipe plays instead of making sound. */
+function record(name: SoundName) {
+  const tones: { pitch: number; decay: number }[] = [];
+  const noises: { frequency: number }[] = [];
+  SOUNDS[name]({ tone: (_, tone) => tones.push(tone), noise: (_, noise) => noises.push(noise) }, 0);
+  return { tones, noises };
+}
+
+describe("SOUNDS", () => {
+  it("every sound plays something short", () => {
+    for (const name of Object.keys(SOUNDS) as SoundName[]) {
+      const { tones, noises } = record(name);
+      expect(tones.length + noises.length).toBeGreaterThan(0);
+      for (const tone of tones) expect(tone.decay).toBeLessThan(0.1);
+    }
+  });
+
+  it("erasing sounds deeper than a number key", () => {
+    const key = record("key");
+    const erase = record("erase");
+    expect(erase.tones[0].pitch).toBeLessThan(key.tones[0].pitch * 0.7);
+    expect(erase.noises[0].frequency).toBeLessThan(key.noises[0].frequency * 0.7);
+  });
+});

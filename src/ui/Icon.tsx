@@ -1,4 +1,5 @@
 import {
+  Calculator,
   Check,
   ChevronDown,
   CircleAlert,
@@ -27,6 +28,7 @@ import { IconStroke, type IconText } from "./IconStroke";
 const ICONS = {
   alert: CircleAlert,
   backspace: Delete,
+  calculator: Calculator,
   cart: ShoppingCart,
   "cart-plus": ShoppingCartPlus,
   check: Check,

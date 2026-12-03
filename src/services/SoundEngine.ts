@@ -1,6 +1,8 @@
-// Every sound of the app lives in this file. They are synthesized with Web
-// Audio, so there is nothing to download: each one is a short recipe of
-// tones and noise bursts, listed in SOUNDS below.
+// Every sound of the app lives in this file, and so does the vibration that
+// goes with it: the vibration is worked out from the sound (hapticPattern),
+// so the two always match. Sounds are synthesized with Web Audio, so there
+// is nothing to download: each one is a short recipe of tones and noise
+// bursts, listed in SOUNDS below.
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -36,16 +38,19 @@ interface Synth {
   noise(when: number, noise: Noise): void;
 }
 
+/** The click of a key: a burst of noise and a short knock at `pitch`. */
+const click = (s: Synth, when: number, pitch: number) => {
+  s.noise(when, { frequency: jitter(pitch * 2.9, 0.06), q: 0.9, level: 0.95, length: 0.012 });
+  s.tone(when, { wave: "triangle", pitch, bend: 0.64, bendTime: 0.02, peak: 0.7, attack: 0.001, decay: 0.025 });
+};
+
 /**
  * The sounds, by name. They share one family (a click on a wooden key) and
  * differ in pitch and weight, like the keys of the iPhone keyboard.
  */
 export const SOUNDS = {
   /** A number key: a dry click with a very short knock for weight. */
-  key: (s: Synth, when: number) => {
-    s.noise(when, { frequency: jitter(3200, 0.06), q: 0.9, level: 0.95, length: 0.012 });
-    s.tone(when, { wave: "triangle", pitch: 1100, bend: 0.64, bendTime: 0.02, peak: 0.7, attack: 0.001, decay: 0.025 });
-  },
+  key: (s: Synth, when: number) => click(s, when, 1100),
 
   /** ⌫ and C/AC: the same click, deeper and softer, so erasing sounds different. */
   erase: (s: Synth, when: number) => {
@@ -74,15 +79,67 @@ export const SOUNDS = {
     });
     s.noise(when, { frequency: 1800, q: 1, level: 0.25, length: 0.008 });
   },
+
+  /** Purchase finished: two key clicks going up, like a "done". */
+  finish: (s: Synth, when: number) => {
+    click(s, when, 1100);
+    click(s, when + 0.09, 1480);
+  },
 } as const;
 
 export type SoundName = keyof typeof SOUNDS;
+
+/** Hits closer than this (s) are felt as one. */
+const SAME_HIT = 0.005;
+/** A hit that rings for 1 s would vibrate this long (ms): heavier sounds buzz longer. */
+const PULSE_PER_SECOND = 400;
+const PULSE_MIN = 6;
+const PULSE_MAX = 24;
+
+const patterns = new Map<SoundName, number[]>();
+
+/**
+ * The vibration that imitates a sound, for navigator.vibrate: one pulse per
+ * hit of the sound, at the same moments, as long as the hit rings (a deeper,
+ * longer sound vibrates longer). E.g. key → [10], finish → [10, 80, 10].
+ */
+export function hapticPattern(name: SoundName): number[] {
+  const cached = patterns.get(name);
+  if (cached) return cached;
+  const hits: { at: number; rings: number }[] = [];
+  SOUNDS[name](
+    {
+      tone: (at, tone) => hits.push({ at, rings: tone.decay }),
+      noise: (at, noise) => hits.push({ at, rings: noise.length }),
+    },
+    0
+  );
+  hits.sort((a, b) => a.at - b.at);
+  const merged: { at: number; rings: number }[] = [];
+  for (const hit of hits) {
+    const last = merged.at(-1);
+    if (last && hit.at - last.at < SAME_HIT) last.rings = Math.max(last.rings, hit.rings);
+    else merged.push({ ...hit });
+  }
+  const pattern: number[] = [];
+  let end = 0;
+  for (const { at, rings } of merged) {
+    const start = Math.round(at * 1000);
+    const pulse = Math.min(PULSE_MAX, Math.max(PULSE_MIN, Math.round(rings * PULSE_PER_SECOND)));
+    if (pattern.length) pattern.push(Math.max(0, start - end));
+    pattern.push(pulse);
+    end = start + pulse;
+  }
+  patterns.set(name, pattern);
+  return pattern;
+}
 
 /** What "Testar som" plays, in order, with the gap before each (ms). */
 const SAMPLE: readonly (readonly [SoundName, number])[] = [
   ["key", 60],
   ["erase", 200],
   ["step", 200],
+  ["finish", 260],
 ];
 
 /**

@@ -1,42 +1,31 @@
 import type { Settings } from "../state/State";
-import type { SoundEngine } from "./SoundEngine";
+import type { Haptics } from "./Haptics";
+import { hapticPattern, type SoundEngine, type SoundName } from "./SoundEngine";
 
 /**
- * Touch feedback (sound and vibration), following the person's settings.
- * Built anew whenever the settings change.
+ * Touch feedback: each moment plays its sound and the vibration that
+ * imitates it (both from SoundEngine.ts), each as the person's settings
+ * allow. Built anew whenever the settings change.
  */
 export class Feedback {
   constructor(
     private readonly settings: Settings,
-    private readonly sound: SoundEngine
+    private readonly sound: SoundEngine,
+    private readonly haptics: Haptics
   ) {}
-
-  static get canVibrate(): boolean {
-    return typeof navigator !== "undefined" && "vibrate" in navigator;
-  }
 
   /** Unlock audio; call from a touch before the first sound. */
   prime() {
     if (this.settings.sound) this.sound.prime();
   }
 
-  /** A number key was pressed. */
-  key() {
-    if (this.settings.sound) this.sound.play("key");
-  }
-
-  /** ⌫ or C/AC was pressed. */
-  erase() {
-    if (this.settings.sound) this.sound.play("erase");
-  }
-
-  /** The quantity changed by one step. */
-  step() {
-    if (this.settings.sound) this.sound.play("step");
-    this.vibrate(5);
-  }
-
-  vibrate(ms = 8) {
-    if (this.settings.haptics && Feedback.canVibrate) navigator.vibrate(ms);
+  /**
+   * key: a number key · erase: ⌫, C/AC, deleting · step: the quantity
+   * changed by one, a swipe reached "delete", a menu opened · finish: the
+   * purchase was saved.
+   */
+  play(name: SoundName) {
+    if (this.settings.sound) this.sound.play(name);
+    if (this.settings.haptics) this.haptics.play(hapticPattern(name));
   }
 }

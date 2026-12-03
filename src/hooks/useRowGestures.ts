@@ -1,5 +1,6 @@
 import { animate } from "motion/react";
 import { useEffect, useRef, type PointerEvent } from "react";
+import { useStore } from "../state/store";
 
 /** How long a finger must stay on a row to open its menu. */
 const HOLD_MS = 450;
@@ -27,7 +28,9 @@ class Swipe {
     readonly el: HTMLButtonElement,
     readonly x: number,
     readonly y: number,
-    t: number
+    t: number,
+    /** Reached the delete threshold: the step sound and its vibration. */
+    private readonly onArmed: () => void
   ) {
     this.lastX = x;
     this.lastT = t;
@@ -64,7 +67,7 @@ class Swipe {
     this.armed = armed;
     const icon = this.strip?.firstElementChild as HTMLElement | null;
     if (icon) icon.style.scale = armed ? "1.3" : "";
-    if (armed && "vibrate" in navigator) navigator.vibrate(8);
+    if (armed) this.onArmed();
   }
 
   shouldDelete(clientX: number) {
@@ -118,6 +121,7 @@ type Options = {
  * `consumeClick()` in onClick whether the click ended a gesture instead.
  */
 export function useRowGestures({ onSwipeDelete, onHold, canSwipe = () => true, reduceMotion = false }: Options) {
+  const { feedback } = useStore();
   const hold = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
   const swipe = useRef<Swipe | null>(null);
   const gestured = useRef(false);
@@ -133,7 +137,7 @@ export function useRowGestures({ onSwipeDelete, onHold, canSwipe = () => true, r
       cancelHold();
       gestured.current = false;
       const el = event.currentTarget;
-      swipe.current = canSwipe(id) ? new Swipe(el, event.clientX, event.clientY, event.timeStamp) : null;
+      swipe.current = canSwipe(id) ? new Swipe(el, event.clientX, event.clientY, event.timeStamp, () => feedback.play("step")) : null;
       if (!onHold) return;
       hold.current = {
         x: event.clientX,
@@ -143,7 +147,7 @@ export function useRowGestures({ onSwipeDelete, onHold, canSwipe = () => true, r
           if (!hold.current) return;
           hold.current.fired = true;
           gestured.current = true;
-          if ("vibrate" in navigator) navigator.vibrate(12);
+          feedback.play("step");
           onHold(id, el.getBoundingClientRect());
         }, HOLD_MS),
       };
@@ -172,7 +176,10 @@ export function useRowGestures({ onSwipeDelete, onHold, canSwipe = () => true, r
       swipe.current = null;
       if (!s?.active) return;
       gestured.current = true;
-      if (s.shouldDelete(event.clientX)) void s.slideAway(reduceMotion).then(() => onSwipeDelete(id));
+      if (s.shouldDelete(event.clientX)) {
+        feedback.play("erase");
+        void s.slideAway(reduceMotion).then(() => onSwipeDelete(id));
+      }
       else s.snapBack();
     },
     onPointerCancel: () => {

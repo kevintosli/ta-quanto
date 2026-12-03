@@ -1,29 +1,49 @@
 import { ItemList } from "../../domain/Item";
 import { CartTotal } from "./CartTotal";
+import { DraftRow } from "./DraftRow";
 import { Keyboard } from "./Keyboard";
 import { PurchasedList } from "./PurchasedList";
+import { TopBar } from "./TopBar";
 import { useCartEntry } from "./useCartEntry";
 import { Wishlist } from "./Wishlist";
 
 /**
- * The market screen, in two halves: information (what is in the cart and
- * its total) and controls (the shopping list and the keypad). Each handle
- * resizes the part below it and the cart gives or takes the space.
+ * The market screen, calm like a calculator: the cart list with the
+ * product being typed as its last line, the total, and the keys. The
+ * handle resizes the keys and the list gives or takes the space.
  */
 export function CartScreen() {
   const entry = useCartEntry();
+  const { draft, typingName } = entry;
+  const padShown = entry.keyboardOpen && !typingName;
   return (
-    <tq-cart className="flex min-h-0 flex-1 flex-col" style={{ paddingTop: "var(--tq-top)" }}>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 px-4">
+    <tq-cart className="relative flex min-h-0 flex-1 flex-col" style={{ paddingTop: "var(--tq-top)" }}>
+      <TopBar />
+      <div className="flex min-h-0 flex-1 flex-col px-4">
         <PurchasedList
           items={entry.cart}
-          selectedId={entry.draft.editingId}
+          selectedId={draft.editingId}
           onSelect={entry.select}
           onEdit={entry.edit}
           onRemove={entry.removeItem}
         />
-        <CartTotal list={new ItemList(entry.cart)} />
+        {(entry.keyboardOpen || typingName) && (
+          <DraftRow
+            draft={draft}
+            mode={entry.mode}
+            padShown={padShown}
+            typingName={typingName}
+            onName={entry.setName}
+            onTypingName={entry.setTypingName}
+            onUnitsPress={entry.toggleUnits}
+            onPricePress={entry.focusPrice}
+          />
+        )}
+        {!typingName && (
+          <CartTotal list={new ItemList(entry.cart)} wishlistSize={entry.wishlist.length} onOpenWishlist={() => entry.setWishlistOpen(true)} />
+        )}
       </div>
+      <Keyboard entry={entry} />
       <Wishlist
         items={entry.wishlist}
         open={entry.wishlistOpen}
@@ -31,7 +51,6 @@ export function CartScreen() {
         onBuy={entry.buyFromWishlist}
         onRemove={entry.removeFromWishlist}
       />
-      <Keyboard entry={entry} />
     </tq-cart>
   );
 }

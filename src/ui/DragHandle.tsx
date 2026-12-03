@@ -46,7 +46,7 @@ export function DragHandle({ label, expanded, onToggle, onDragStart, onDrag, onD
       type="button"
       aria-label={expanded ? `Fechar ${label}` : `Abrir ${label}`}
       aria-expanded={expanded}
-      className="flex h-6 w-full shrink-0 touch-none items-center justify-center"
+      className="flex h-7 w-full shrink-0 touch-none items-center justify-center"
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -76,7 +76,7 @@ export function DragHandle({ label, expanded, onToggle, onDragStart, onDrag, onD
       }}
     >
       <span
-        className={`h-1.5 w-[66px] rounded-full transition-all duration-150 ${
+        className={`h-1 w-16 rounded-full transition-all duration-150 ${
           pressed ? "scale-150 bg-fg-disabled" : "bg-handle"
         }`}
       />

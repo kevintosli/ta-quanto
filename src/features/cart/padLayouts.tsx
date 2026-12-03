@@ -1,93 +1,79 @@
+import { Units } from "../../domain/Item";
 import { Icon } from "../../ui/Icon";
 import type { PadKey, PadLayout } from "../../ui/NumberPad";
 import type { CartEntry } from "./useCartEntry";
 
-const dot = (id: string): PadKey => ({ id, content: <Icon name="dot" size={28} text="key" />, tone: "muted" });
+/**
+ * The calculator (Figma "Teclado"): function keys on the left, the digits,
+ * and ✓ at the bottom right.
+ *
+ *   ⌫ 7 8 9
+ *   + 4 5 6
+ *   − 1 2 3
+ *   C 00 0 ✓
+ */
+export function padLayout(entry: CartEntry): PadLayout {
+  const { draft, mode } = entry;
+  const units = mode === "units";
 
-function digitRows(entry: CartEntry, last: [PadKey, PadKey]): PadLayout {
   const digit = (n: number): PadKey => ({
     id: `d${n}`,
     content: n,
     trigger: "instant",
     onPress: () => entry.typeDigit(n),
   });
-  return [
-    [digit(7), digit(8), digit(9)],
-    [digit(4), digit(5), digit(6)],
-    [digit(1), digit(2), digit(3)],
-    [last[0], digit(0), last[1]],
-  ];
-}
+  const fn = (key: Omit<PadKey, "tone">): PadKey => ({ ...key, tone: "function" });
 
-const backspace = (entry: CartEntry, label: string): PadKey => ({
-  id: "erase",
-  content: <Icon name="backspace" size={26} text="key" />,
-  label,
-  trigger: "repeat",
-  onPress: entry.erase,
-  canRepeat: () => entry.canErase,
-});
-
-/** Typing the price: ⌫ once there is one, ✓ (lime) when it can be added. */
-function priceLayout(entry: CartEntry): PadLayout {
-  const { draft } = entry;
-  const left: PadKey = draft.isReady
-    ? backspace(entry, "Apagar último dígito")
-    : draft.isEditing
-      ? { id: "remove", content: <Icon name="trash" size={26} text="key" />, label: "Remover produto do carrinho", tone: "destructive", onPress: entry.removeEditing }
-      : dot("left");
-  const right: PadKey = draft.isReady
-    ? {
-        id: "confirm",
-        content: <Icon name="check" size={28} text="key" onLight />,
-        label: draft.isEditing ? "Salvar alterações" : "Adicionar ao carrinho",
-        tone: "accent",
-        onPress: entry.confirm,
-      }
-    : { ...dot("right"), label: "Adicionar ao carrinho", onPress: entry.confirm };
-  return digitRows(entry, [left, right]);
-}
-
-/** Common quantities, one tap away; "Outro" types any other. */
-const PRESETS = [
-  [1, 2, 3],
-  [4, 6, 12],
-  [10, 20, 24],
-] as const;
-
-function presetsLayout(entry: CartEntry): PadLayout {
-  const preset = (n: number): PadKey => ({
-    id: `p${n}`,
-    content: n,
-    label: `${n} ${n === 1 ? "unidade" : "unidades"}`,
-    tone: entry.draft.units === n ? "selected" : "default",
-    onPress: () => entry.chooseUnits(n),
+  const erase = fn({
+    id: "erase",
+    content: <Icon name="backspace" size={40} text="key" />,
+    label: units ? "Apagar último dígito da quantidade" : "Apagar último dígito",
+    trigger: "repeat",
+    onPress: entry.erase,
+    canRepeat: () => entry.canErase,
   });
+  const plus = fn({
+    id: "plus",
+    content: <Icon name="plus" size={32} text="key" />,
+    label: "Mais uma unidade",
+    trigger: "repeat",
+    onPress: () => entry.stepUnits(1),
+    canRepeat: () => entry.draft.units < Units.MAX,
+  });
+  const minus = fn({
+    id: "minus",
+    content: <Icon name="minus" size={32} text="key" />,
+    label: "Menos uma unidade",
+    trigger: "repeat",
+    onPress: () => entry.stepUnits(-1),
+    canRepeat: () => entry.draft.units > Units.MIN,
+  });
+  const clear = fn({
+    id: "clear",
+    content: "C",
+    label: units ? "Quantidade 1" : draft.isReady ? "Limpar preço" : "Cancelar produto",
+    onPress: entry.clear,
+  });
+  const doubleZero: PadKey = { id: "d00", content: "00", label: "Dois zeros", trigger: "instant", onPress: entry.typeDoubleZero };
+  const confirm: PadKey = units
+    ? { id: "done", content: <Icon name="check" size={36} text="key" onLight />, label: "Pronto", tone: "accent", onPress: entry.focusPrice }
+    : {
+        id: "confirm",
+        content: <Icon name="check" size={36} text="key" onLight={draft.isReady} />,
+        label: draft.isEditing ? "Salvar alterações" : "Adicionar ao carrinho",
+        tone: draft.isReady ? "accent" : "accent-off",
+        onPress: entry.confirm,
+      };
+
   return [
-    ...PRESETS.map((row) => [preset(row[0]), preset(row[1]), preset(row[2])] as const),
-    [
-      { id: "minus", content: <Icon name="minus" size={26} text="key" />, label: "Diminuir quantidade", onPress: () => entry.stepUnits(-1) },
-      { id: "other", content: <span className="text-base">Outro</span>, label: "Digitar outra quantidade", onPress: entry.typeUnits },
-      { id: "plus", content: <Icon name="plus" size={26} text="key" />, label: "Aumentar quantidade", onPress: () => entry.stepUnits(1) },
-    ],
+    [erase, digit(7), digit(8), digit(9)],
+    [plus, digit(4), digit(5), digit(6)],
+    [minus, digit(1), digit(2), digit(3)],
+    [clear, doubleZero, digit(0), confirm],
   ];
 }
-
-/** Typing the quantity: ✓ goes back to the price. */
-function unitsLayout(entry: CartEntry): PadLayout {
-  return digitRows(entry, [
-    backspace(entry, "Apagar último dígito da quantidade"),
-    { id: "done", content: <Icon name="check" size={28} text="key" onLight />, label: "Pronto", tone: "accent", onPress: entry.focusPrice },
-  ]);
-}
-
-const LAYOUTS = { price: priceLayout, presets: presetsLayout, units: unitsLayout } as const;
 
 export const PAD_LABELS = {
   price: "Teclado do preço",
-  presets: "Quantidades",
   units: "Teclado da quantidade",
 } as const;
-
-/** The keys of the number pad for the current mode. */
-export const padLayout = (entry: CartEntry): PadLayout => LAYOUTS[entry.mode](entry);

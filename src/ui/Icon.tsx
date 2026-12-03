@@ -18,6 +18,7 @@ import {
   Trash2,
   Vibrate,
   Volume2,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { IconStroke, type IconText } from "./IconStroke";
@@ -29,6 +30,7 @@ const ICONS = {
   cart: ShoppingCart,
   "cart-plus": ShoppingCartPlus,
   check: Check,
+  close: X,
   "chevron-down": ChevronDown,
   dot: Dot,
   edit: Pencil,

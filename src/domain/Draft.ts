@@ -101,6 +101,11 @@ export class Draft {
     return this.with({ price: this.data.price.withoutLastDigit(), replacePrice: false });
   }
 
+  /** "C": the price goes back to zero (name and quantity stay). */
+  clearPrice(): Draft {
+    return this.with({ price: Money.ZERO, replacePrice: false });
+  }
+
   withUnits(units: number): Draft {
     return this.with({ units: Units.clamp(units), replaceUnits: false });
   }

@@ -43,3 +43,12 @@ describe("Draft", () => {
     expect(fields).toEqual({ name: "Café", units: 1, priceCents: 9 });
   });
 });
+
+describe("Draft.clearPrice", () => {
+  it("zeroes the price and keeps the rest", () => {
+    const d = Draft.EMPTY.withName("Pão").typePriceDigit(5)!.typePriceDigit(0)!.stepUnits(1).clearPrice();
+    expect(d.price.isZero).toBe(true);
+    expect(d.name).toBe("Pão");
+    expect(d.units).toBe(2);
+  });
+});

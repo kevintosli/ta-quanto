@@ -7,7 +7,6 @@ import { displayName, lineTotal, Units, type Item } from "../../domain/Item";
 import { useRowGestures } from "../../hooks/useRowGestures";
 import { EmptyState } from "../../ui/EmptyState";
 import { ItemColumns } from "../../ui/ItemColumns";
-import { card, cardShape } from "../../ui/surface";
 import { SwipeableRow } from "../../ui/SwipeableRow";
 import { RowMenu } from "./RowMenu";
 import { useRiseIn } from "./useRiseIn";
@@ -96,8 +95,9 @@ export function PurchasedList({ items, selectedId, onSelect, onEdit, onRemove }:
   });
 
   return (
-    <tq-purchased-list className={`flex min-h-0 flex-1 flex-col overflow-hidden ${card} ${cardShape.top}`}>
-      <div ref={scroller} data-tq-scroller className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
+    <tq-purchased-list className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Room at the top for the floating buttons; rows fade out under them */}
+      <div ref={scroller} data-tq-scroller className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-14 pb-1">
         {hasItems ? (
           <Highlight
             controlledItems
@@ -118,7 +118,7 @@ export function PurchasedList({ items, selectedId, onSelect, onEdit, onRemove }:
                         else rows.current.delete(item.id);
                       }}
                       selected={selected}
-                      className="px-3"
+                      className="px-5"
                       aria-label={`${displayName(item)}, ${Units.describe(item.units)}, ${lineTotal(item).formatBRL()}. Toque para editar`}
                       {...gestures.bind(item.id)}
                       onClick={() => {
@@ -126,6 +126,7 @@ export function PurchasedList({ items, selectedId, onSelect, onEdit, onRemove }:
                       }}
                     >
                       <ItemColumns
+                        className={selected ? "text-fg-highlight" : "text-fg-secondary"}
                         name={<span className={item.name || selected ? "" : "text-fg-disabled"}>{displayName(item)}</span>}
                         units={item.units}
                         amount={lineTotal(item).format()}

@@ -4,11 +4,8 @@ import { displayName, Units, type Item } from "../../domain/Item";
 import { PriceJokes } from "../../domain/PriceJokes";
 import { useStore } from "../../state/store";
 
-/**
- * What the number pad types: the price, the quantity, or a choice among
- * common quantities.
- */
-export type PadMode = "price" | "presets" | "units";
+/** What the number pad types: the price or the quantity. */
+export type PadMode = "price" | "units";
 
 /**
  * Controller of the market screen: the product being typed (a Draft), the
@@ -60,12 +57,6 @@ export function useCartEntry() {
   };
 
   const canErase = mode === "units" ? draft.units > Units.MIN : !draft.price.isZero;
-
-  const chooseUnits = (units: number) => {
-    feedback.step();
-    setDraft((d) => d.withUnits(units));
-    setMode("price");
-  };
 
   const stepUnits = (direction: 1 | -1) => {
     const next = draft.stepUnits(direction);
@@ -128,14 +119,31 @@ export function useCartEntry() {
     typeDigit,
     erase,
     confirm,
-    chooseUnits,
     stepUnits,
-    /** Tapping the quantity shows the presets (or goes back to the price). */
-    toggleUnits: () => openKeyboard(mode === "presets" ? "price" : "presets"),
-    /** "Outro": type any quantity on the number pad. */
-    typeUnits: () => {
+    /** "00": two zeros at once (nothing while the price is empty). */
+    typeDoubleZero: () => {
+      if (mode === "price" && draft.price.isZero) return;
+      typeDigit(0);
+      setDraft((d) => (mode === "units" ? d.typeUnitsDigit(0) ?? d : d.typePriceDigit(0) ?? d));
+    },
+    /**
+     * "C": clears the price; with no price left it cancels the product
+     * (or stops editing). Typing the quantity, it goes back to 1.
+     */
+    clear: () => {
+      feedback.key();
+      if (mode === "units") {
+        setDraft((d) => d.withUnits(Units.MIN).startTypingUnits());
+        return;
+      }
+      if (draft.isReady) setDraft((d) => d.clearPrice());
+      else reset();
+    },
+    /** Tapping the quantity types it on the pad (or goes back to the price). */
+    toggleUnits: () => {
+      if (mode === "units") return openKeyboard("price");
       setDraft((d) => d.startTypingUnits());
-      setMode("units");
+      openKeyboard("units");
     },
     focusPrice: () => openKeyboard("price"),
 
@@ -161,7 +169,7 @@ export function useCartEntry() {
     finish: () => {
       reset();
       dispatch({ type: "cart/finish", now: new Date().toISOString() });
-      notify({ kind: "info", text: "Compra guardada no histórico", undoable: true });
+      notify({ kind: "success", text: "Compra guardada no histórico", undoable: true });
     },
     explainFinish: () => notify({ kind: "info", text: "Arraste o carrinho até o fim para finalizar" }),
   };

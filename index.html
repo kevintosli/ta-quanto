@@ -31,9 +31,13 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Tá Quanto" />
-    <!-- Draw under the status bar too: the app fills the whole screen
-         (the header keeps clear of it with env(safe-area-inset-top)) -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- The page starts below a black status bar (same black as the app).
+         Not "black-translucent": from iOS 26 a home-screen app drawn under
+         the status bar gets a viewport shorter than the screen by the status
+         bar's height, leaving a black strip at the bottom that no page can
+         paint (WebKit bugs 301108, 301994). iOS saves this style when the app
+         is added to the home screen: re-add it to pick up a change. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <link rel="apple-touch-icon" sizes="180x180" href="img/icons/apple-touch-icon-180x180.png" />
     <link rel="apple-touch-icon" sizes="167x167" href="img/icons/apple-touch-icon-167x167.png" />
     <link rel="apple-touch-icon" sizes="152x152" href="img/icons/apple-touch-icon-152x152.png" />

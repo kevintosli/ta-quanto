@@ -167,6 +167,14 @@ body {
 :root[data-ios26] {
   --tq-bottom: 24px;
 }
+/* Home-screen app: the status bar sits above the page (see the
+   status-bar-style meta in index.html), so the header can go right below
+   it, as in the Figma design */
+@media (display-mode: standalone) {
+  :root {
+    --tq-top: env(safe-area-inset-top, 0px);
+  }
+}
 
 /* iOS: no text selection, magnifier or callout from long presses on the
    page itself (the base layer rule below covers every element too) */

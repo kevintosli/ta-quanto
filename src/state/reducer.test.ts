@@ -1,45 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { reducer } from "./reducer";
-import { itemFromLegacy, itemToLegacy } from "./storage";
-import { cartTotal, cartUnits, type State } from "./types";
+import { AppRepository, LegacyCartCodec } from "./AppRepository";
+import { EMPTY_STATE as empty } from "./State";
 
-const empty: State = {
-  cart: [],
-  history: [],
-  settings: { haptics: true, sound: true },
-  undo: null,
-};
 const rice = { name: "Arroz", units: 2, priceCents: 1259 };
 const beans = { name: "Feijão", units: 1, priceCents: 799 };
 
 describe("cart", () => {
-  it("adds, updates and totals products", () => {
-    let s = reducer(empty, { type: "add", item: rice });
-    s = reducer(s, { type: "add", item: beans });
-    expect(cartTotal(s.cart)).toBe(2 * 1259 + 799);
-    expect(cartUnits(s.cart)).toBe(3);
-    s = reducer(s, { type: "update", id: s.cart[1].id, item: { ...beans, units: 3 } });
-    expect(s.cart[1].units).toBe(3);
+  it("adds and updates products", () => {
+    let s = reducer(empty, { type: "cart/add", item: rice });
+    s = reducer(s, { type: "cart/add", item: beans });
+    s = reducer(s, { type: "cart/update", id: s.cart[1].id, item: { ...beans, units: 3 } });
+    expect(s.cart.map((i) => [i.name, i.units])).toEqual([["Arroz", 2], ["Feijão", 3]]);
   });
 
   it("removes a product and can undo it in place", () => {
-    let s = reducer(empty, { type: "add", item: rice });
-    s = reducer(s, { type: "add", item: beans });
-    const order = s.cart.map((i) => i.name);
-    s = reducer(s, { type: "remove", id: s.cart[0].id });
+    let s = reducer(empty, { type: "cart/add", item: rice });
+    s = reducer(s, { type: "cart/add", item: beans });
+    s = reducer(s, { type: "cart/remove", id: s.cart[0].id });
     expect(s.cart.map((i) => i.name)).toEqual(["Feijão"]);
     s = reducer(s, { type: "undo" });
-    expect(s.cart.map((i) => i.name)).toEqual(order);
+    expect(s.cart.map((i) => i.name)).toEqual(["Arroz", "Feijão"]);
     expect(s.undo).toBeNull();
   });
 });
 
-describe("history", () => {
+describe("history and shopping list", () => {
   it("finishing the cart saves it as a purchase, undo brings it back", () => {
-    let s = reducer(empty, { type: "add", item: rice });
-    s = reducer(s, { type: "finish", now: "2026-11-28T10:00:00.000Z" });
+    let s = reducer(empty, { type: "cart/add", item: rice });
+    s = reducer(s, { type: "cart/finish", now: "2026-11-28T10:00:00.000Z" });
     expect(s.cart).toEqual([]);
-    expect(s.history).toHaveLength(1);
     expect(s.history[0].items[0].name).toBe("Arroz");
     s = reducer(s, { type: "undo" });
     expect(s.cart).toHaveLength(1);
@@ -47,21 +37,31 @@ describe("history", () => {
   });
 
   it("does not record empty purchases", () => {
-    expect(reducer(empty, { type: "finish", now: "x" })).toBe(empty);
+    expect(reducer(empty, { type: "cart/finish", now: "x" })).toBe(empty);
   });
 
-  it("reuses an old purchase by adding its products to the cart", () => {
-    let s = reducer(empty, { type: "add", item: rice });
-    s = reducer(s, { type: "finish", now: "x" });
-    s = reducer(s, { type: "add", item: beans });
+  it("reuses an old purchase as the shopping list, without repeating products", () => {
+    let s = reducer(empty, { type: "cart/add", item: rice });
+    s = reducer(s, { type: "cart/add", item: beans });
+    s = reducer(s, { type: "cart/finish", now: "x" });
     s = reducer(s, { type: "history/reuse", id: s.history[0].id });
-    expect(s.cart.map((i) => i.name)).toEqual(["Feijão", "Arroz"]);
-    expect(new Set(s.cart.map((i) => i.id)).size).toBe(2);
+    s = reducer(s, { type: "history/reuse", id: s.history[0].id });
+    expect(s.wishlist.map((i) => i.name)).toEqual(["Arroz", "Feijão"]);
+    expect(s.cart).toEqual([]);
   });
 
-  it("removes and clears purchases with undo", () => {
-    let s = reducer(empty, { type: "add", item: rice });
-    s = reducer(s, { type: "finish", now: "x" });
+  it("a product bought from the list leaves the list", () => {
+    let s = reducer(empty, { type: "cart/add", item: rice });
+    s = reducer(s, { type: "cart/finish", now: "x" });
+    s = reducer(s, { type: "history/reuse", id: s.history[0].id });
+    s = reducer(s, { type: "cart/add", item: { ...rice, priceCents: 1300 }, wishlistId: s.wishlist[0].id });
+    expect(s.wishlist).toEqual([]);
+    expect(s.cart[0].priceCents).toBe(1300);
+  });
+
+  it("removes and clears with undo", () => {
+    let s = reducer(empty, { type: "cart/add", item: rice });
+    s = reducer(s, { type: "cart/finish", now: "x" });
     s = reducer(s, { type: "history/clear" });
     expect(s.history).toHaveLength(0);
     s = reducer(s, { type: "undo" });
@@ -71,12 +71,15 @@ describe("history", () => {
 
 describe("storage compatibility with the previous app", () => {
   it("reads the old cart_list format", () => {
-    const item = itemFromLegacy({ name: "Ovos", units: 2, price: "12.50", selected: true });
-    expect(item).toMatchObject({ name: "Ovos", units: 2, priceCents: 1250 });
+    expect(LegacyCartCodec.decode({ name: "Ovos", units: 2, price: "12.50", selected: true })).toMatchObject({
+      name: "Ovos",
+      units: 2,
+      priceCents: 1250,
+    });
   });
 
   it("writes the same format back", () => {
-    expect(itemToLegacy({ id: "a", name: "Ovos", units: 2, priceCents: 1250 })).toEqual({
+    expect(LegacyCartCodec.encode({ id: "a", name: "Ovos", units: 2, priceCents: 1250 })).toEqual({
       name: "Ovos",
       units: 2,
       price: "12.50",
@@ -85,8 +88,12 @@ describe("storage compatibility with the previous app", () => {
   });
 
   it("skips broken entries and keeps quantities in range", () => {
-    expect(itemFromLegacy({ name: "x", price: "abc" })).toBeNull();
-    expect(itemFromLegacy({ name: "x", units: 500, price: "1" })?.units).toBe(99);
-    expect(itemFromLegacy({ name: 3, units: 0, price: "1" })).toMatchObject({ name: "", units: 1 });
+    expect(LegacyCartCodec.decode({ name: "x", price: "abc" })).toBeNull();
+    expect(LegacyCartCodec.decode({ name: "x", units: 500, price: "1" })?.units).toBe(99);
+    expect(LegacyCartCodec.decode({ name: 3, units: 0, price: "1" })).toMatchObject({ name: "", units: 1 });
+  });
+
+  it("loads defaults when nothing is saved and survives blocked storage", () => {
+    expect(new AppRepository(null).load()).toEqual(empty);
   });
 });

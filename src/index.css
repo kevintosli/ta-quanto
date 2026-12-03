@@ -14,13 +14,14 @@
 /* Tá Quanto tokens — dark "Web Theme" variables of the Figma file
    "TáQuanto". The app is always dark on a pure black (OLED) canvas: black
    pixels are switched off on OLED phone screens, which saves battery.
-   Surfaces: card = Surface/Slab/Elevation 1, raised = Elevation 3. */
+   Surfaces: card = Surface/Slab/Elevation 2, raised = Elevation 3. */
 :root {
   --tq-bg: #000000;
-  --tq-card: #09090b;
+  --tq-card: #18181b;
   --tq-raised: #27272a;
   --tq-glass: rgba(39, 39, 42, 0.8);
   --tq-fg: rgba(250, 250, 250, 0.88);
+  --tq-fg-highlight: #fafafa;
   --tq-fg-secondary: rgba(250, 250, 250, 0.64);
   --tq-fg-disabled: rgba(250, 250, 250, 0.44);
   --tq-on-accent: rgba(250, 250, 250, 0.88);
@@ -29,6 +30,9 @@
   --tq-destructive: #ffa1ad;
   --tq-holo: rgba(250, 250, 250, 0.04);
   --tq-stroke: rgba(250, 250, 250, 0.08);
+  /* Drag handles: Surface/Strokes/Regular */
+  --tq-handle: rgba(250, 250, 250, 0.16);
+  --tq-on-brand: #09090b;
   --tq-scrim: rgba(0, 0, 0, 0.5);
   --tq-toast: rgba(250, 250, 250, 0.88);
   --tq-on-toast: #09090b;
@@ -49,6 +53,9 @@
   --color-on-header: var(--tq-on-header);
   --color-glass: var(--tq-glass);
   --color-fg: var(--tq-fg);
+  --color-fg-highlight: var(--tq-fg-highlight);
+  --color-handle: var(--tq-handle);
+  --color-on-brand: var(--tq-on-brand);
   --color-fg-secondary: var(--tq-fg-secondary);
   --color-fg-disabled: var(--tq-fg-disabled);
   --color-on-accent: var(--tq-on-accent);
@@ -62,7 +69,6 @@
   --shadow-tq: var(--tq-shadow);
   --font-sans: "Geist", -apple-system, "SF Pro Text", "Segoe UI", Helvetica,
     Arial, sans-serif;
-  --font-digits: "Roboto Flex", "Geist", -apple-system, sans-serif;
 }
 
 /* The page itself never scrolls or bounces: only the lists inside do,
@@ -83,6 +89,17 @@ body {
   right: 0;
   top: var(--app-top, 0px);
   height: var(--app-height, 100dvh);
+}
+
+/* The app's own tags (see src/ui/customTags.d.ts) are unknown to the
+   browser, which would show them inline: they are blocks by default (in
+   the base layer, so layout utilities like "flex" or "grid" win). */
+@layer base {
+  tq-app, tq-cart, tq-purchased-list, tq-cart-total, tq-empty-state, tq-wishlist,
+  tq-keyboard, tq-entry-field, tq-number-pad, tq-finish-bar, tq-row-menu,
+  tq-toasts, tq-screen-header, tq-history, tq-settings, tq-desktop-qr {
+    display: block;
+  }
 }
 
 /* Element defaults live in the base layer, so utility classes (like the

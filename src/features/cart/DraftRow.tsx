@@ -13,9 +13,19 @@ type Props = {
   onTypingName: (typing: boolean) => void;
   onUnitsPress: () => void;
   onPricePress: () => void;
+  /**
+   * "pill": the new product, under the list (Figma "Item em criação").
+   * "inline": a product of the list being edited, typed right in its row,
+   * so the caret is where the change happens.
+   */
+  variant?: "pill" | "inline";
 };
 
-const Caret = () => <span aria-hidden className="tq-caret ml-1 h-6 w-0.5 shrink-0 rounded-full bg-brand" />;
+const LOOK = {
+  pill: { row: "h-13 bg-raised text-lg", caret: "h-6" },
+  // Same size as the list rows; the list's highlight pill is its background
+  inline: { row: "h-11 text-base", caret: "h-5" },
+} as const;
 
 /**
  * The product being typed, as the last line of the list (Figma "Item em
@@ -23,14 +33,29 @@ const Caret = () => <span aria-hidden className="tq-caret ml-1 h-6 w-0.5 shrink-
  * Each part is a button: the name opens the phone's keyboard, the quantity
  * and the price are typed on the calculator.
  */
-export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingName, onUnitsPress, onPricePress }: Props) {
+export function DraftRow({
+  draft,
+  mode,
+  padShown,
+  typingName,
+  onName,
+  onTypingName,
+  onUnitsPress,
+  onPricePress,
+  variant = "pill",
+}: Props) {
+  const look = LOOK[variant];
+  const caret = <span aria-hidden className={`tq-caret ml-1 w-0.5 shrink-0 rounded-full bg-brand ${look.caret}`} />;
   const input = useRef<HTMLInputElement>(null);
   const focusName = () => input.current?.focus({ preventScroll: true });
   const unitsActive = padShown && mode === "units";
   const priceActive = padShown && mode === "price" && !typingName;
 
   return (
-    <tq-draft-row className="grid h-13 shrink-0 grid-cols-[minmax(0,1fr)_48px_auto] items-center gap-2 rounded-full bg-raised text-lg">
+    <tq-draft-row
+      data-tq-editing={variant === "inline" ? "" : undefined}
+      className={`relative z-[1] grid shrink-0 grid-cols-[minmax(0,1fr)_48px_auto] items-center gap-2 rounded-full ${look.row}`}
+    >
       {/*
         The real input sits, invisible, at the very top of the screen and
         this field shows what's typed. A focused input near the bottom makes
@@ -80,10 +105,14 @@ export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingNa
         }}
         onClick={focusName}
       >
-        <span className={`min-w-0 truncate whitespace-pre ${draft.name ? (typingName ? "text-fg-highlight" : "text-fg") : "text-fg-disabled"}`}>
+        <span
+          className={`min-w-0 truncate whitespace-pre ${
+            draft.name ? (typingName || variant === "inline" ? "text-fg-highlight" : "text-fg") : "text-fg-disabled"
+          }`}
+        >
           {draft.name || (typingName ? "" : "Sem nome")}
         </span>
-        {typingName && <Caret />}
+        {typingName && caret}
       </button>
 
       <button
@@ -96,7 +125,7 @@ export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingNa
         }`}
       >
         {draft.units}
-        {padShown && mode === "units" && <Caret />}
+        {padShown && mode === "units" && caret}
       </button>
 
       <button
@@ -109,7 +138,7 @@ export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingNa
         }`}
       >
         {draft.price.format()}
-        {priceActive && <Caret />}
+        {priceActive && caret}
       </button>
     </tq-draft-row>
   );

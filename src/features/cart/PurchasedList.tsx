@@ -1,7 +1,7 @@
 import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/highlight";
 import { useScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { displayName, lineTotal, Units, type Item } from "../../domain/Item";
 import { useRowGestures } from "../../hooks/useRowGestures";
@@ -18,6 +18,8 @@ type Props = {
   onSelect: (id: string) => void;
   onEdit: (id: string) => void;
   onRemove: (id: string) => void;
+  /** Shown in place of the selected product's row: it is typed right there. */
+  editor?: ReactNode;
 };
 
 /**
@@ -28,7 +30,7 @@ type Props = {
 function useKeepInView(scroller: RefObject<HTMLElement | null>, selectedId: string | null, hasItems: boolean) {
   const reveal = () => {
     const el = scroller.current;
-    const row = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const row = el?.querySelector<HTMLElement>("[data-tq-editing]");
     if (!el || !row) return false;
     const box = el.getBoundingClientRect();
     const r = row.getBoundingClientRect();
@@ -68,7 +70,7 @@ function useKeepInView(scroller: RefObject<HTMLElement | null>, selectedId: stri
  * menu, swipe it left to delete it. Short lists rest at the bottom, next
  * to the total and the keypad.
  */
-export function PurchasedList({ items, selectedId, onSelect, onEdit, onRemove }: Props) {
+export function PurchasedList({ items, selectedId, onSelect, onEdit, onRemove, editor }: Props) {
   const reduce = !!useReducedMotion();
   const scroller = useRef<HTMLDivElement>(null);
   const rows = useRef(new Map<string, HTMLElement>());
@@ -112,26 +114,30 @@ export function PurchasedList({ items, selectedId, onSelect, onEdit, onRemove }:
                 const selected = item.id === selectedId;
                 return (
                   <HighlightItem key={item.id} value={item.id} as="li" className="relative">
-                    <SwipeableRow
-                      ref={(el) => {
-                        if (el) rows.current.set(item.id, el);
-                        else rows.current.delete(item.id);
-                      }}
-                      selected={selected}
-                      className="px-5"
-                      aria-label={`${displayName(item)}, ${Units.describe(item.units)}, ${lineTotal(item).formatBRL()}. Toque para editar`}
-                      {...gestures.bind(item.id)}
-                      onClick={() => {
-                        if (!gestures.consumeClick()) onSelect(item.id);
-                      }}
-                    >
-                      <ItemColumns
-                        className={selected ? "text-fg-highlight" : "text-fg-secondary"}
-                        name={<span className={item.name || selected ? "" : "text-fg-disabled"}>{displayName(item)}</span>}
-                        units={item.units}
-                        amount={lineTotal(item).format()}
-                      />
-                    </SwipeableRow>
+                    {selected && editor ? (
+                      editor
+                    ) : (
+                      <SwipeableRow
+                        ref={(el) => {
+                          if (el) rows.current.set(item.id, el);
+                          else rows.current.delete(item.id);
+                        }}
+                        selected={selected}
+                        className="px-5"
+                        aria-label={`${displayName(item)}, ${Units.describe(item.units)}, ${lineTotal(item).formatBRL()}. Toque para editar`}
+                        {...gestures.bind(item.id)}
+                        onClick={() => {
+                          if (!gestures.consumeClick()) onSelect(item.id);
+                        }}
+                      >
+                        <ItemColumns
+                          className={selected ? "text-fg-highlight" : "text-fg-secondary"}
+                          name={<span className={item.name || selected ? "" : "text-fg-disabled"}>{displayName(item)}</span>}
+                          units={item.units}
+                          amount={lineTotal(item).format()}
+                        />
+                      </SwipeableRow>
+                    )}
                   </HighlightItem>
                 );
               })}

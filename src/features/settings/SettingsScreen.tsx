@@ -142,7 +142,7 @@ export function SettingsScreen() {
 
         <Section title="Sobre">
           <div className={ROW}>
-            <RowContent icon="info" label={`Tá Quanto v${__APP_VERSION__}`} note="De coração brasileiro" />
+            <RowContent icon="info" label={`Tá Quanto v${__APP_VERSION__}`} note={`De coração brasileiro © Kevito ${new Date().getFullYear()}`} />
           </div>
         </Section>
       </div>

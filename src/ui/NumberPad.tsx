@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { pressHandlers, useHoldToRepeat, useNoMagnifier } from "../hooks/usePress";
 import { Key, type KeyTone } from "./Key";
-import { card, cardShape } from "./surface";
 
 /** One key of a pad layout. */
 export type PadKey = {
@@ -20,8 +19,8 @@ export type PadKey = {
   canRepeat?: () => boolean;
 };
 
-/** Rows of three keys, top to bottom. */
-export type PadLayout = readonly (readonly [PadKey, PadKey, PadKey])[];
+/** Rows of four keys, top to bottom: a function key, then three more. */
+export type PadLayout = readonly (readonly [PadKey, PadKey, PadKey, PadKey])[];
 
 const noop = () => {};
 
@@ -47,8 +46,8 @@ function PadButton({ k }: { k: PadKey }) {
 }
 
 /**
- * The 3-column key grid. What each key does comes from the layout, so the
- * same pad types prices, quantities or offers quantity presets.
+ * The 4-column calculator grid. What each key does comes from the layout,
+ * so the same pad types prices or quantities.
  */
 export function NumberPad({ layout, label }: { layout: PadLayout; label: string }) {
   const ref = useNoMagnifier<HTMLElement>();
@@ -57,7 +56,7 @@ export function NumberPad({ layout, label }: { layout: PadLayout; label: string 
       ref={ref}
       role="group"
       aria-label={label}
-      className={`grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2 ${card} ${cardShape.keys}`}
+      className="grid min-h-0 flex-1 auto-rows-fr grid-cols-4 gap-3"
     >
       {layout.flat().map((k) => (
         <PadButton key={k.id} k={k} />

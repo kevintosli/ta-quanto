@@ -6,9 +6,10 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
  *
  *   <tq-app>
  *     <tq-cart>
- *       <tq-purchased-list/> <tq-cart-total/>
+ *       <tq-top-bar/>
+ *       <tq-purchased-list/> <tq-draft-row/> <tq-cart-total/>
+ *       <tq-keyboard> <tq-number-pad/> </tq-keyboard>
  *       <tq-wishlist/>
- *       <tq-keyboard> <tq-entry-field/> <tq-number-pad/> </tq-keyboard>
  *     </tq-cart>
  *   </tq-app>
  *
@@ -28,12 +29,13 @@ declare module "react" {
       "tq-empty-state": Tag;
       "tq-wishlist": Tag;
       "tq-keyboard": Tag;
-      "tq-entry-field": Tag;
+      "tq-draft-row": Tag;
+      "tq-top-bar": Tag;
       "tq-number-pad": Tag;
       "tq-finish-bar": Tag;
       "tq-row-menu": Tag;
       "tq-toasts": Tag;
-      "tq-screen-header": Tag;
+      "tq-sheet-header": Tag;
       "tq-history": Tag;
       "tq-settings": Tag;
       "tq-desktop-qr": Tag;

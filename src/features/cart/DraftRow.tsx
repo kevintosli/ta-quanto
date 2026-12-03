@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import type { Draft } from "../../domain/Draft";
 import { displayName } from "../../domain/Item";
-import { card, cardShape } from "../../ui/surface";
 import type { PadMode } from "./useCartEntry";
 
 type Props = {
@@ -16,22 +15,23 @@ type Props = {
   onPricePress: () => void;
 };
 
-const Caret = () => <span aria-hidden className="tq-caret ml-px h-[22px] w-0.5 shrink-0 rounded-full bg-brand" />;
+const Caret = () => <span aria-hidden className="tq-caret ml-1 h-6 w-0.5 shrink-0 rounded-full bg-brand" />;
 
 /**
- * The product being typed, in the same three columns as the list: name,
- * quantity and price. Each part is a button: the name opens the phone's
- * keyboard, the quantity shows the presets, the price the number pad.
+ * The product being typed, as the last line of the list (Figma "Item em
+ * criação"): a raised pill in the same three columns as the rows above.
+ * Each part is a button: the name opens the phone's keyboard, the quantity
+ * and the price are typed on the calculator.
  */
-export function EntryField({ draft, mode, padShown, typingName, onName, onTypingName, onUnitsPress, onPricePress }: Props) {
+export function DraftRow({ draft, mode, padShown, typingName, onName, onTypingName, onUnitsPress, onPricePress }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const focusName = () => input.current?.focus({ preventScroll: true });
   const quiet = !draft.isReady && draft.units === 1;
-  const unitsActive = padShown && (mode === "presets" || mode === "units");
+  const unitsActive = padShown && mode === "units";
   const priceActive = padShown && mode === "price" && !typingName;
 
   return (
-    <tq-entry-field className={`grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_48px_108px] text-base ${card} ${cardShape.top}`}>
+    <tq-draft-row className="grid h-13 shrink-0 grid-cols-[minmax(0,1fr)_48px_auto] items-center gap-2 rounded-full bg-raised text-lg">
       {/*
         The real input sits, invisible, at the very top of the screen and
         this field shows what's typed. A focused input near the bottom makes
@@ -73,7 +73,7 @@ export function EntryField({ draft, mode, padShown, typingName, onName, onTyping
       <button
         type="button"
         aria-label={`Produto: ${displayName(draft)}. Toque para digitar o nome`}
-        className="flex min-w-0 items-center pr-2 pl-5 text-left"
+        className="flex h-full min-w-0 items-center pl-5 text-left"
         onPointerDown={(event) => {
           if (!typingName) return;
           event.preventDefault(); // keep the keyboard up
@@ -89,11 +89,11 @@ export function EntryField({ draft, mode, padShown, typingName, onName, onTyping
 
       <button
         type="button"
-        aria-label={`Quantidade: ${draft.units}. Toque para escolher`}
+        aria-label={`Quantidade: ${draft.units}. Toque para digitar`}
         aria-expanded={unitsActive}
         onClick={onUnitsPress}
-        className={`tabular m-1 flex items-center justify-center rounded-2xl transition-colors ${
-          unitsActive ? "bg-raised text-fg-highlight" : quiet ? "text-fg-disabled" : "text-fg"
+        className={`tabular flex h-full items-center justify-center transition-colors ${
+          unitsActive ? "font-medium text-fg-highlight" : quiet ? "text-fg-secondary" : "text-fg"
         }`}
       >
         {draft.units}
@@ -105,13 +105,13 @@ export function EntryField({ draft, mode, padShown, typingName, onName, onTyping
         aria-label={`Preço: ${draft.price.formatBRL()}`}
         aria-live="polite"
         onClick={onPricePress}
-        className={`tabular flex min-w-0 items-center justify-end overflow-hidden pr-5 pl-1 whitespace-nowrap ${
-          draft.price.isZero ? "text-fg-disabled" : "text-fg"
+        className={`tabular flex h-full min-w-20 items-center justify-end overflow-hidden pr-5 whitespace-nowrap ${
+          draft.price.isZero ? "text-fg-disabled" : "font-medium text-fg-highlight"
         }`}
       >
         {draft.price.format()}
         {priceActive && <Caret />}
       </button>
-    </tq-entry-field>
+    </tq-draft-row>
   );
 }

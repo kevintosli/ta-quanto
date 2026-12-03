@@ -11,8 +11,8 @@ export type IconText = "body" | "body-strong" | "title" | "heading" | "key";
 
 type TextStyle = { px: number; weight: "regular" | "medium" };
 
-/** Font size of the number pad keys (Key.tsx uses text-xl). */
-export const KEY_TEXT_PX = 20;
+/** Font size of the number pad keys (Key.tsx uses 32px digits). */
+export const KEY_TEXT_PX = 32;
 
 const TEXT_STYLES: Record<IconText, TextStyle> = {
   body: { px: 16, weight: "regular" },

@@ -8,8 +8,7 @@ import { useStore } from "../../state/store";
 import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
 import { ItemColumns } from "../../ui/ItemColumns";
-import { HEADER_SPACE, ScreenHeader } from "../../ui/ScreenHeader";
-import { card } from "../../ui/surface";
+import { SheetHeader } from "../../ui/SheetHeader";
 
 const DAY = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short" });
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -32,20 +31,18 @@ export function HistoryScreen() {
 
   return (
     <tq-history className="relative flex min-h-0 flex-1 flex-col">
-      <ScreenHeader
-        total={history.length > 0 ? total.formatBRL() : undefined}
-        detail={plural(history.length, "compra", "compras")}
+      <SheetHeader
+        title="Histórico"
+        detail={history.length > 0 ? `${plural(history.length, "compra", "compras")} · ${total.formatBRL()}` : undefined}
       />
       <div
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4"
-        style={{ paddingTop: HEADER_SPACE, paddingBottom: "calc(var(--tq-bottom) + 16px)" }}
+        style={{ paddingBottom: "calc(var(--tq-bottom) + 16px)" }}
       >
         {history.length === 0 ? (
-          <div className={`flex flex-1 rounded-[32px] ${card}`}>
-            <EmptyState icon="history" title="Nenhuma compra ainda">
-              Quando você finalizar um carrinho, a compra fica guardada aqui com a data e o total.
-            </EmptyState>
-          </div>
+          <EmptyState icon="history" title="Nenhuma compra ainda">
+            Quando você finalizar um carrinho, a compra fica guardada aqui com a data e o total.
+          </EmptyState>
         ) : (
           <ul className="flex flex-col gap-2">
             {history.map((purchase) => (
@@ -83,13 +80,13 @@ function PurchaseCard({ purchase, open, onToggle }: CardProps) {
   };
 
   return (
-    <li className={`overflow-hidden rounded-[32px] ${card}`}>
+    <li className={`overflow-hidden rounded-[32px] transition-colors ${open ? "bg-card" : ""}`}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={detailsId}
         onClick={onToggle}
-        className="flex w-full items-center gap-3 px-5 py-4 text-left active:bg-holo"
+        className="flex w-full items-center gap-3 rounded-[32px] px-5 py-3.5 text-left active:bg-holo"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-base font-medium text-fg-highlight first-letter:uppercase">{when(purchase.finishedAt)}</span>
@@ -111,11 +108,11 @@ function PurchaseCard({ purchase, open, onToggle }: CardProps) {
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
             className="overflow-hidden"
           >
-            <ul className="border-t border-stroke px-2 py-2">
+            <ul className="px-0 pb-2">
               {purchase.items.map((item) => (
                 <li key={item.id}>
                   <ItemColumns
-                    className="h-10 px-3"
+                    className="h-11 px-5 text-fg-secondary"
                     name={<span className={item.name ? "" : "text-fg-disabled"}>{displayName(item)}</span>}
                     units={item.units}
                     amount={lineTotal(item).format()}
@@ -126,18 +123,18 @@ function PurchaseCard({ purchase, open, onToggle }: CardProps) {
             <div className="flex gap-2 px-4 pb-4">
               <button
                 type="button"
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand font-medium text-on-brand"
+                className="tq-press flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-brand font-medium text-on-brand"
                 onClick={reuse}
               >
-                <Icon name="list" size={22} />
+                <Icon name="cart-plus" size={22} text="body-strong" onLight />
                 Reutilizar
               </button>
               <button
                 type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-full bg-holo px-4 text-destructive"
+                className="tq-press flex h-12 items-center justify-center gap-2 rounded-full bg-button px-5 font-medium text-destructive"
                 onClick={remove}
               >
-                <Icon name="trash" size={22} />
+                <Icon name="trash" size={22} text="body-strong" />
                 Apagar
               </button>
             </div>

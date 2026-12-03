@@ -127,17 +127,15 @@ export function useCartEntry() {
       setDraft((d) => (mode === "units" ? d.typeUnitsDigit(0) ?? d : d.typePriceDigit(0) ?? d));
     },
     /**
-     * "C": clears the price; with no price left it cancels the product
-     * (or stops editing). Typing the quantity, it goes back to 1.
+     * "C" clears what was typed: the price, or the quantity back to 1.
+     * With nothing typed it shows "AC" and cancels the product (or stops editing).
      */
     clear: () => {
       feedback.key();
-      if (mode === "units") {
-        setDraft((d) => d.withUnits(Units.MIN).startTypingUnits());
-        return;
-      }
-      if (draft.isReady) setDraft((d) => d.clearPrice());
-      else reset();
+      // Like a calculator: C clears what was typed; with nothing typed it is AC.
+      if (!canErase) reset();
+      else if (mode === "units") setDraft((d) => d.withUnits(Units.MIN).startTypingUnits());
+      else setDraft((d) => d.clearPrice());
     },
     /** Tapping the quantity types it on the pad (or goes back to the price). */
     toggleUnits: () => {

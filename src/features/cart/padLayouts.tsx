@@ -10,7 +10,7 @@ import type { CartEntry } from "./useCartEntry";
  *   ⌫ 7 8 9
  *   + 4 5 6
  *   − 1 2 3
- *   C 00 0 ✓
+ *   C 00 0 ✓   (C turns into AC when nothing is typed)
  */
 export function padLayout(entry: CartEntry): PadLayout {
   const { draft, mode } = entry;
@@ -50,8 +50,9 @@ export function padLayout(entry: CartEntry): PadLayout {
   });
   const clear = fn({
     id: "clear",
-    content: "C",
-    label: units ? "Quantidade 1" : draft.isReady ? "Limpar preço" : "Cancelar produto",
+    // C clears what was typed; with nothing typed it becomes AC (cancels the product).
+    content: entry.canErase ? "C" : "AC",
+    label: !entry.canErase ? "Cancelar produto" : units ? "Quantidade 1" : "Limpar preço",
     onPress: entry.clear,
   });
   const doubleZero: PadKey = { id: "d00", content: "00", label: "Dois zeros", trigger: "instant", onPress: entry.typeDoubleZero };

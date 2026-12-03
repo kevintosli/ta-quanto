@@ -2,7 +2,7 @@ import { Icon } from "../../ui/Icon";
 import type { PadKey, PadLayout } from "../../ui/NumberPad";
 import type { CartEntry } from "./useCartEntry";
 
-const dot = (id: string): PadKey => ({ id, content: <Icon name="dot" size={28} />, tone: "muted" });
+const dot = (id: string): PadKey => ({ id, content: <Icon name="dot" size={28} text="key" />, tone: "muted" });
 
 function digitRows(entry: CartEntry, last: [PadKey, PadKey]): PadLayout {
   const digit = (n: number): PadKey => ({
@@ -21,7 +21,7 @@ function digitRows(entry: CartEntry, last: [PadKey, PadKey]): PadLayout {
 
 const backspace = (entry: CartEntry, label: string): PadKey => ({
   id: "erase",
-  content: <Icon name="backspace" size={26} />,
+  content: <Icon name="backspace" size={26} text="key" />,
   label,
   trigger: "repeat",
   onPress: entry.erase,
@@ -34,12 +34,12 @@ function priceLayout(entry: CartEntry): PadLayout {
   const left: PadKey = draft.isReady
     ? backspace(entry, "Apagar último dígito")
     : draft.isEditing
-      ? { id: "remove", content: <Icon name="trash" size={26} />, label: "Remover produto do carrinho", tone: "destructive", onPress: entry.removeEditing }
+      ? { id: "remove", content: <Icon name="trash" size={26} text="key" />, label: "Remover produto do carrinho", tone: "destructive", onPress: entry.removeEditing }
       : dot("left");
   const right: PadKey = draft.isReady
     ? {
         id: "confirm",
-        content: <Icon name="check" size={28} strong />,
+        content: <Icon name="check" size={28} text="key" onLight />,
         label: draft.isEditing ? "Salvar alterações" : "Adicionar ao carrinho",
         tone: "accent",
         onPress: entry.confirm,
@@ -66,9 +66,9 @@ function presetsLayout(entry: CartEntry): PadLayout {
   return [
     ...PRESETS.map((row) => [preset(row[0]), preset(row[1]), preset(row[2])] as const),
     [
-      { id: "minus", content: <Icon name="minus" size={26} />, label: "Diminuir quantidade", onPress: () => entry.stepUnits(-1) },
+      { id: "minus", content: <Icon name="minus" size={26} text="key" />, label: "Diminuir quantidade", onPress: () => entry.stepUnits(-1) },
       { id: "other", content: <span className="text-base">Outro</span>, label: "Digitar outra quantidade", onPress: entry.typeUnits },
-      { id: "plus", content: <Icon name="plus" size={26} />, label: "Aumentar quantidade", onPress: () => entry.stepUnits(1) },
+      { id: "plus", content: <Icon name="plus" size={26} text="key" />, label: "Aumentar quantidade", onPress: () => entry.stepUnits(1) },
     ],
   ];
 }
@@ -77,7 +77,7 @@ function presetsLayout(entry: CartEntry): PadLayout {
 function unitsLayout(entry: CartEntry): PadLayout {
   return digitRows(entry, [
     backspace(entry, "Apagar último dígito da quantidade"),
-    { id: "done", content: <Icon name="check" size={28} strong />, label: "Pronto", tone: "accent", onPress: entry.focusPrice },
+    { id: "done", content: <Icon name="check" size={28} text="key" onLight />, label: "Pronto", tone: "accent", onPress: entry.focusPrice },
   ]);
 }
 

@@ -20,6 +20,7 @@ import {
   Volume2,
   type LucideIcon,
 } from "lucide-react";
+import { IconStroke, type IconText } from "./IconStroke";
 
 /** Lucide icons (lucide.dev), the same set as the Figma file. */
 const ICONS = {
@@ -49,22 +50,25 @@ export type IconName = keyof typeof ICONS;
 type IconProps = {
   name: IconName;
   size?: number;
-  /** Bolder stroke, e.g. for the active item of a menu. */
-  strong?: boolean;
+  /** The text the icon sits next to; the stroke matches its weight. */
+  text?: IconText;
+  /** Dark icon on a light fill (e.g. ✓ on lime): slightly heavier stroke. */
+  onLight?: boolean;
   className?: string;
 };
 
-export function Icon({ name, size = 24, strong = false, className = "" }: IconProps) {
+export function Icon({ name, size = 24, text = "body", onLight = false, className = "" }: IconProps) {
   const Glyph = ICONS[name];
-  // Thin 1.5 stroke like the design; the dot keeps 2 to look solid
-  const stroke = strong || name === "dot" ? 2 : 1.5;
+  const shift = IconStroke.opticalShift(name, size);
   return (
     <Glyph
       aria-hidden="true"
       focusable="false"
       width={size}
       height={size}
-      strokeWidth={stroke}
+      absoluteStrokeWidth
+      strokeWidth={IconStroke.width(text, { icon: name, onLight })}
+      style={shift ? { transform: `translateX(${shift}px)` } : undefined}
       className={`inline-block shrink-0 ${className}`}
     />
   );

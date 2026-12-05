@@ -1,37 +1,41 @@
-import { Application, Color, Frame, Page, type View } from "@nativescript/core";
-import { HapticsPanel } from "./haptics-panel";
+import { Application, Color, Frame, Page } from "@nativescript/core";
 import { TapticHaptics } from "./taptic-haptics";
+import { TestPad } from "./test-pad";
 import { WebShell } from "./web-shell";
 
 /** The published web app: the shell always shows its latest version. */
 const SITE = "https://kevintosli.github.io/ta-quanto/";
 
 const haptics = new TapticHaptics();
+const frame = new Frame();
 
-/** The web app; if it can't open here, buttons to feel each vibration. */
-function createContent(): View {
-  try {
-    return new WebShell(SITE, haptics).view;
-  } catch (error) {
-    return new HapticsPanel(haptics, error instanceof Error ? error.message : String(error)).view;
-  }
-}
-
-function createPage(): Page {
+function blackPage(): Page {
   const page = new Page();
   page.actionBarHidden = true;
   page.statusBarStyle = "light"; // white status bar text over the black app
   page.backgroundColor = new Color("#000000");
+  return page;
+}
+
+/** First screen: the native pad, which works in the Preview app. */
+function padPage(): Page {
+  const page = blackPage();
+  page.content = new TestPad(haptics, () => frame.navigate({ create: webPage })).view;
+  return page;
+}
+
+/** The web app itself, filling the screen. */
+function webPage(): Page {
+  const page = blackPage();
   page.iosOverflowSafeArea = true;
-  page.content = createContent();
+  page.content = new WebShell(SITE, haptics).view;
   return page;
 }
 
 Application.run({
   create: () => {
     haptics.warmUp();
-    const frame = new Frame();
-    frame.navigate({ create: createPage, animated: false });
+    frame.navigate({ create: padPage, animated: false });
     return frame;
   },
 });

@@ -31,14 +31,19 @@ O terminal mostra um QR code: escaneie com o app **NativeScript Preview** no
 iPhone. Na primeira vez, o `ns` pode perguntar sobre estatísticas de uso:
 responda como preferir.
 
-A vibração segue o ajuste "Vibração do teclado e quantidade" do app e a
-opção de vibração do sistema em Ajustes > Sons e Tato.
+A primeira tela é o teclado do app, nativo: cada tecla vibra como no app, no
+instante em que o dedo encosta. "Finalizar compra" toca a vibração de
+finalizar. A vibração do sistema precisa estar ligada em Ajustes > Sons e
+Tato.
+
+"Abrir o Tá Quanto (página web)" abre o site numa WebView, com a vibração
+pela ponte. Dentro do app Preview, porém, WebViews não iniciam (erro
+"sandbox_extension_issue_file failed for /"); num app compilado de verdade
+(`ns run ios`, com o Xcode) elas funcionam normalmente.
 
 ## Arquivos
 
-- `app/app.ts`: a tela, com a WebView ocupando tudo.
-- `app/web-shell.ts`: a WebView (uma WKWebView própria: a WebView do
-  NativeScript dá erro no Preview) e a ponte `navigator.vibrate` → app.
+- `app/app.ts`: as duas telas, o teclado nativo e o site.
+- `app/test-pad.ts`: o teclado nativo, com a vibração de cada tecla.
+- `app/web-shell.ts`: a WebView e a ponte `navigator.vibrate` → app.
 - `app/taptic-haptics.ts`: os padrões tocados no Taptic Engine.
-- `app/haptics-panel.ts`: se a página não abrir, botões para sentir cada
-  vibração e o motivo do erro.

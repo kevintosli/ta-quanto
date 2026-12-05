@@ -43,9 +43,10 @@ class VibrateMessageHandler extends NSObject implements WKScriptMessageHandler {
 
 /**
  * The Tá Quanto web app filling the screen, as it does when added to the
- * home screen, with its vibration played by the app. A WKWebView of its
- * own (not NativeScript's WebView, whose loading code fails inside the
- * Preview app), set up before it loads anything.
+ * home screen, with its vibration played by the app: a WKWebView set up
+ * with the bridge before it loads anything. Inside the NativeScript Preview
+ * app web views fail to start ("sandbox_extension_issue_file failed for /"),
+ * so app.ts opens this only when asked; the native TestPad comes first.
  */
 export class WebShell {
   readonly view = new Placeholder();
@@ -56,8 +57,6 @@ export class WebShell {
     haptics: TapticHaptics
   ) {
     receiver = (pattern) => haptics.play(pattern);
-    // Created now, so a failure surfaces here and the app can show
-    // something else (see app.ts)
     const web = this.createWebView();
     this.view.iosOverflowSafeArea = true;
     this.view.backgroundColor = new Color("#000000");

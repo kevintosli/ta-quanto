@@ -1,0 +1,20 @@
+{
+  "name": "ta-quanto-nativo",
+  "private": true,
+  "description": "Tá Quanto no NativeScript Preview: o site numa WebView, com a vibração tocada pelo Taptic Engine do iPhone",
+  "main": "app/app.ts",
+  "scripts": {
+    "preview": "ns preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nativescript/core": "9.1.4"
+  },
+  "devDependencies": {
+    "@nativescript/preview-cli": "1.0.15",
+    "@nativescript/types": "9.1.4",
+    "@nativescript/webpack": "5.0.42",
+    "nativescript": "9.1.2",
+    "typescript": "5.9.3"
+  }
+}

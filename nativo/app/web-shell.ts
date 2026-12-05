@@ -1,4 +1,4 @@
-import { Color, WebView } from "@nativescript/core";
+import { Color, Placeholder, type CreateViewEventData } from "@nativescript/core";
 import type { TapticHaptics } from "./taptic-haptics";
 
 /** Name of the message channel from the page to the app. */
@@ -43,10 +43,12 @@ class VibrateMessageHandler extends NSObject implements WKScriptMessageHandler {
 
 /**
  * The Tá Quanto web app filling the screen, as it does when added to the
- * home screen, with its vibration played by the app.
+ * home screen, with its vibration played by the app. A WKWebView of its
+ * own (not NativeScript's WebView, whose loading code fails inside the
+ * Preview app), set up before it loads anything.
  */
 export class WebShell {
-  readonly view = new WebView();
+  readonly view = new Placeholder();
   private readonly handler = VibrateMessageHandler.new() as VibrateMessageHandler;
 
   constructor(
@@ -54,24 +56,29 @@ export class WebShell {
     haptics: TapticHaptics
   ) {
     receiver = (pattern) => haptics.play(pattern);
+    // Created now, so a failure surfaces here and the app can show
+    // something else (see app.ts)
+    const web = this.createWebView();
     this.view.iosOverflowSafeArea = true;
     this.view.backgroundColor = new Color("#000000");
-    this.view.once(WebView.loadedEvent, () => this.setUp());
+    this.view.on("creatingView", (args: CreateViewEventData) => {
+      args.view = web;
+    });
   }
 
-  private setUp() {
-    const web = this.view.ios as WKWebView;
-    const content = web.configuration.userContentController;
-    // NativeScript adds a viewport tag of its own (initial-scale only) that
-    // would replace the app's, which draws under the status bar and home
-    // indicator (viewport-fit=cover): keep only the bridge
-    content.removeAllUserScripts();
+  private createWebView(): WKWebView {
+    const content = WKUserContentController.new();
     content.addUserScript(
       WKUserScript.alloc().initWithSourceInjectionTimeForMainFrameOnly(VIBRATE_BRIDGE, WKUserScriptInjectionTime.AtDocumentStart, true)
     );
     content.addScriptMessageHandlerName(this.handler, CHANNEL);
+    const configuration = WKWebViewConfiguration.new();
+    configuration.userContentController = content;
+    configuration.allowsInlineMediaPlayback = true;
 
-    // Black behind the page and no rubber-band bounce, like the web app
+    const web = WKWebView.alloc().initWithFrameConfiguration(CGRectZero, configuration);
+    // Black behind the page and no rubber-band bounce, like the web app; the
+    // page draws under the status bar and home indicator (viewport-fit=cover)
     web.opaque = false;
     web.backgroundColor = UIColor.blackColor;
     web.scrollView.backgroundColor = UIColor.blackColor;
@@ -80,6 +87,7 @@ export class WebShell {
     // Lets Safari on a Mac inspect the page (Develop menu), for debugging
     if (web.respondsToSelector("setInspectable:")) web.inspectable = true;
 
-    this.view.src = this.site;
+    web.loadRequest(NSURLRequest.requestWithURL(NSURL.URLWithString(this.site)));
+    return web;
   }
 }

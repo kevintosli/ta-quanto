@@ -37,5 +37,8 @@ opção de vibração do sistema em Ajustes > Sons e Tato.
 ## Arquivos
 
 - `app/app.ts`: a tela, com a WebView ocupando tudo.
-- `app/web-shell.ts`: a WebView e a ponte `navigator.vibrate` → app.
+- `app/web-shell.ts`: a WebView (uma WKWebView própria: a WebView do
+  NativeScript dá erro no Preview) e a ponte `navigator.vibrate` → app.
 - `app/taptic-haptics.ts`: os padrões tocados no Taptic Engine.
+- `app/haptics-panel.ts`: se a página não abrir, botões para sentir cada
+  vibração e o motivo do erro.

@@ -5,3 +5,6 @@ dist
 *.tsbuildinfo
 vite.config.js
 dist-teste
+
+# Firebase config of the iOS app (download it from the console, see ios/FIREBASE.md)
+GoogleService-Info.plist

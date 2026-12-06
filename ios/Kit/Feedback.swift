@@ -1,42 +1,49 @@
-// Touch feedback of Tá Quanto: each moment plays its sound and the vibration
-// that imitates it, as in the web app (src/services/SoundEngine.ts and
-// Feedback.ts). The sounds are recordings of the web's own synthesizer
+// Touch feedback of Tá Quanto: each moment plays its sound and an iPhone
+// system vibration (UIKit feedback generators), as the person's settings
+// allow. The sounds are recordings of the web's own synthesizer
 // (Kit/Sounds/*.wav, made by scripts/ios-kit/render-sounds.mjs).
 import AVFoundation
-import CoreHaptics
 import UIKit
 
-/// The moments with sound and vibration.
-enum FeedbackSound: String, CaseIterable, Sendable {
+/// The moments with feedback.
+enum FeedbackMoment: Sendable {
     /// A number key or 00.
     case key
-    /// ⌫, C/AC, deleting (swipe released, first tap of "Apagar histórico").
+    /// ⌫, C/AC, deleting (a swipe released past the limit, the first tap of "Apagar histórico").
     case erase
-    /// The quantity changed by one, a swipe reached "delete", a menu opened.
+    /// The quantity changed by one (+ −), a swipe reached the delete limit.
     case step
     /// The purchase was saved.
     case finish
+    /// A product added or saved, a purchase reused.
+    case success
+    /// Something refused: no price yet, quantity above 99, price too long.
+    case refused
 
-    /// The vibration that imitates the sound, `[pulse, pause, pulse, …]` in ms:
-    /// one pulse per hit of the sound, longer for heavier sounds.
-    var hapticPattern: [Double] {
+    /// The sound of the moment (the web's sounds), if it has one.
+    var sound: FeedbackSound? {
         switch self {
-        case .key: return [10]
-        case .erase: return [18]
-        case .step: return [24]
-        case .finish: return [10, 80, 10]
+        case .key: return .key
+        case .erase: return .erase
+        case .step: return .step
+        case .finish: return .finish
+        case .success, .refused: return nil
         }
     }
 }
 
-/// Sound and vibration together, as the person's settings allow
-/// (Ajustes › Toque e som).
+/// The recorded sounds (Kit/Sounds/<name>.wav).
+enum FeedbackSound: String, CaseIterable, Sendable {
+    case key, erase, step, finish
+}
+
+/// Sound and vibration together, as Ajustes › Toque e som allow.
 @MainActor
 final class Feedback {
     var haptics = true
     var sound = true
 
-    private let taptic = TapticHaptics()
+    private let vibration = SystemHaptics()
     private let player = SoundPlayer()
 
     init() {
@@ -46,22 +53,64 @@ final class Feedback {
 
     /// Call at launch and when the app comes back, so the first tap isn't late.
     func warmUp() {
-        taptic.warmUp()
+        vibration.prepare()
         if sound { player.warmUp() }
     }
 
-    func play(_ moment: FeedbackSound) {
-        if sound { player.play(moment) }
-        if haptics { taptic.play(moment.hapticPattern) }
+    func play(_ moment: FeedbackMoment) {
+        if sound, let name = moment.sound { player.play(name) }
+        if haptics { vibration.play(moment) }
     }
 
-    /// "Testar som e vibração": every sound once, in order, with the web's gaps.
+    /// "Testar som e vibração": key, erase, step and finish, with the web's gaps.
     func playSample() async {
-        let sample: [(FeedbackSound, Int)] = [(.key, 60), (.erase, 200), (.step, 200), (.finish, 260)]
+        let sample: [(FeedbackMoment, Int)] = [(.key, 60), (.erase, 200), (.step, 200), (.finish, 260)]
         for (moment, gap) in sample {
             try? await Task.sleep(for: .milliseconds(gap))
-            player.play(moment)
-            if haptics { taptic.play(moment.hapticPattern) }
+            if let name = moment.sound { player.play(name) }
+            if haptics { vibration.play(moment) }
+        }
+    }
+}
+
+/// The iPhone's own vibrations: the same ones the system and Apple's apps
+/// use, which also follow Ajustes › Sons e Tato › Tato do Sistema.
+@MainActor
+final class SystemHaptics {
+    /// A key: a light, crisp tap.
+    private let tap = UIImpactFeedbackGenerator(style: .light)
+    /// Erasing: a softer, duller tap.
+    private let soft = UIImpactFeedbackGenerator(style: .soft)
+    /// A quantity step: the tick of a picker.
+    private let tick = UISelectionFeedbackGenerator()
+    /// Success and refusal.
+    private let notice = UINotificationFeedbackGenerator()
+
+    /// Wakes the Taptic Engine, so the next vibration isn't late.
+    func prepare() {
+        tap.prepare()
+        soft.prepare()
+        tick.prepare()
+        notice.prepare()
+    }
+
+    func play(_ moment: FeedbackMoment) {
+        switch moment {
+        case .key:
+            tap.impactOccurred()
+            tap.prepare()
+        case .erase:
+            soft.impactOccurred()
+            soft.prepare()
+        case .step:
+            tick.selectionChanged()
+            tick.prepare()
+        case .finish, .success:
+            notice.notificationOccurred(.success)
+            notice.prepare()
+        case .refused:
+            notice.notificationOccurred(.error)
+            notice.prepare()
         }
     }
 }
@@ -115,108 +164,5 @@ final class SoundPlayer {
         voice.pitch.rate = Float.random(in: 0.97...1.03)
         voice.player.scheduleBuffer(buffer, at: nil, options: [])
         voice.player.play()
-    }
-}
-
-/// Plays vibration patterns on the Taptic Engine. Each pulse becomes one tap,
-/// stronger and duller the longer it is: a key is light and crisp (`[10]`),
-/// erasing softer and deeper (`[18]`), a quantity step a dull knock (`[24]`),
-/// finishing two crisp taps (`[10, 80, 10]`).
-@MainActor
-final class TapticHaptics {
-    private struct Pulse {
-        /// Start, in seconds from the beginning of the pattern.
-        let at: TimeInterval
-        /// Length in ms.
-        let ms: Double
-    }
-
-    /// Pulse lengths of the patterns: from a dry key click to the wooden "tock".
-    private static let shortest = 6.0
-    private static let longest = 24.0
-
-    private lazy var engine: CHHapticEngine? = Self.makeEngine()
-    private lazy var fallback = UIImpactFeedbackGenerator(style: .rigid)
-
-    /// Start the engine early, so the first tap isn't late.
-    func warmUp() {
-        try? engine?.start()
-        fallback.prepare()
-    }
-
-    func play(_ pattern: [Double]) {
-        let pulses = Self.pulses(pattern)
-        guard !pulses.isEmpty else { return }
-        if !playCoreHaptics(pulses) { playImpacts(pulses) }
-    }
-
-    /// `[pulse, pause, pulse, …]` → each pulse with its start time.
-    private static func pulses(_ pattern: [Double]) -> [Pulse] {
-        var pulses: [Pulse] = []
-        var at = 0.0
-        for (index, ms) in pattern.enumerated() where ms.isFinite && ms >= 0 {
-            if index.isMultiple(of: 2), ms > 0 { pulses.append(Pulse(at: at / 1000, ms: ms)) }
-            at += ms
-        }
-        return pulses
-    }
-
-    /// 0 for the shortest pulse, 1 for the longest.
-    private static func weight(_ ms: Double) -> Double {
-        min(1, max(0, (ms - shortest) / (longest - shortest)))
-    }
-
-    /// Longer pulses (heavier sounds) tap harder…
-    private static func intensity(_ ms: Double) -> Float {
-        Float(0.55 + 0.4 * weight(ms))
-    }
-
-    /// …and duller: sharpness follows the pitch of the sound.
-    private static func sharpness(_ ms: Double) -> Float {
-        Float(0.85 - 0.75 * weight(ms))
-    }
-
-    private static func makeEngine() -> CHHapticEngine? {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
-              let engine = try? CHHapticEngine()
-        else { return nil }
-        engine.playsHapticsOnly = true
-        return engine
-    }
-
-    /// The whole pattern as one Core Haptics pattern: exact timing.
-    private func playCoreHaptics(_ pulses: [Pulse]) -> Bool {
-        guard let engine else { return false }
-        do {
-            // Does nothing if it is running; restarts it after iOS stopped it
-            try engine.start()
-            let events = pulses.map { pulse in
-                CHHapticEvent(
-                    eventType: .hapticTransient,
-                    parameters: [
-                        CHHapticEventParameter(parameterID: .hapticIntensity, value: Self.intensity(pulse.ms)),
-                        CHHapticEventParameter(parameterID: .hapticSharpness, value: Self.sharpness(pulse.ms)),
-                    ],
-                    relativeTime: pulse.at
-                )
-            }
-            let player = try engine.makePlayer(with: CHHapticPattern(events: events, parameters: []))
-            try player.start(atTime: CHHapticTimeImmediate)
-            return true
-        } catch {
-            return false
-        }
-    }
-
-    /// Without Core Haptics: one UIKit impact per pulse.
-    private func playImpacts(_ pulses: [Pulse]) {
-        let generator = fallback
-        for pulse in pulses {
-            let intensity = CGFloat(Self.intensity(pulse.ms))
-            Task { @MainActor in
-                if pulse.at > 0 { try? await Task.sleep(for: .seconds(pulse.at)) }
-                generator.impactOccurred(intensity: intensity)
-            }
-        }
     }
 }

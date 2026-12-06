@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// Tá Quanto (app iOS): cada pessoa só lê e grava os próprios dados.
+//
+//   users/{uid}                  { settings: { haptics, sound }, padExtra, updatedAt }
+//   users/{uid}/lists/cart       { items: [Item], updatedAt }
+//   users/{uid}/lists/wishlist   { items: [Item], updatedAt }
+//   users/{uid}/purchases/{id}   { finishedAt, items: [Item] }
+//
+// Item = { id, name, units (1…99), priceCents (centavos, ≥ 0) }
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // A list of products; the app keeps them short (a cart, not a catalogue)
+    function itemsOk(items) {
+      return items is list && items.size() <= 500;
+    }
+
+    function updatedAtOk() {
+      return !('updatedAt' in incoming()) || incoming().updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && incoming().keys().hasOnly(['settings', 'padExtra', 'updatedAt'])
+        && (!('settings' in incoming()) || (
+          incoming().settings is map
+          && incoming().settings.keys().hasOnly(['haptics', 'sound'])
+          && incoming().settings.get('haptics', true) is bool
+          && incoming().settings.get('sound', true) is bool))
+        && (!('padExtra' in incoming()) || (
+          incoming().padExtra is number
+          && incoming().padExtra >= 0
+          && incoming().padExtra <= 72))
+        && updatedAtOk();
+
+      match /lists/{listId} {
+        allow read, delete: if signedInAs(uid);
+        allow create, update: if signedInAs(uid)
+          && listId in ['cart', 'wishlist']
+          && incoming().keys().hasOnly(['items', 'updatedAt'])
+          && itemsOk(incoming().items)
+          && updatedAtOk();
+      }
+
+      match /purchases/{purchaseId} {
+        allow read, delete: if signedInAs(uid);
+        allow create, update: if signedInAs(uid)
+          && incoming().keys().hasOnly(['finishedAt', 'items'])
+          && incoming().finishedAt is timestamp
+          && itemsOk(incoming().items)
+          && incoming().items.size() > 0;
+      }
+    }
+  }
+}

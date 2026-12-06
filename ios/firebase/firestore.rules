@@ -1,63 +1,65 @@
 rules_version = '2';
 
-// Tá Quanto (app iOS): cada pessoa só lê e grava os próprios dados.
+// Data of the native iOS app. Each person reads and writes only their own folder.
 //
-//   users/{uid}                  { settings: { haptics, sound }, padExtra, updatedAt }
-//   users/{uid}/lists/cart       { items: [Item], updatedAt }
-//   users/{uid}/lists/wishlist   { items: [Item], updatedAt }
-//   users/{uid}/purchases/{id}   { finishedAt, items: [Item] }
+// users/{uid}/lists/products  { items: [Product], updatedAt }          the Produtos tab
+// users/{uid}/lists/cart      { items: [CartItem], store, startedAt, updatedAt }
+//                                                                       the open purchase (Carrinho)
+// users/{uid}/purchases/{id}  { startedAt, finishedAt, store, items }  the Arquivo
 //
-// Item = { id, name, units (1…99), priceCents (centavos, ≥ 0) }
+// Product  { id, name, units, category }
+// CartItem { id, name, units, priceCents, addedAt }
+// Store    { name, address, latitude, longitude }, or null before the market is confirmed
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedInAs(uid) {
-      return request.auth != null && request.auth.uid == uid;
-    }
+    function signedInAs(uid) { return request.auth != null && request.auth.uid == uid; }
+    function incoming() { return request.resource.data; }
+    function itemsOk(items) { return items is list && items.size() <= 500; }
+    function optionalTimestamp(field) { return !(field in incoming()) || incoming()[field] is timestamp; }
 
-    function incoming() {
-      return request.resource.data;
+    function storeOk(store) {
+      return store == null || (store is map
+        && store.keys().hasAll(['name'])
+        && store.keys().hasOnly(['name', 'address', 'latitude', 'longitude'])
+        && store.name is string && store.name.size() > 0 && store.name.size() <= 120
+        && (!('address' in store) || (store.address is string && store.address.size() <= 200))
+        && (!('latitude' in store) || (store.latitude is number && store.latitude >= -90 && store.latitude <= 90))
+        && (!('longitude' in store) || (store.longitude is number && store.longitude >= -180 && store.longitude <= 180)));
     }
-
-    // A list of products; the app keeps them short (a cart, not a catalogue)
-    function itemsOk(items) {
-      return items is list && items.size() <= 500;
-    }
-
-    function updatedAtOk() {
-      return !('updatedAt' in incoming()) || incoming().updatedAt is timestamp;
-    }
+    function optionalStore() { return !('store' in incoming()) || storeOk(incoming().store); }
 
     match /users/{uid} {
+      // Nothing is kept here: the settings stay on each iPhone. Deleting is
+      // allowed so "Apagar conta" can clean up.
       allow read, delete: if signedInAs(uid);
-      allow create, update: if signedInAs(uid)
-        && incoming().keys().hasOnly(['settings', 'padExtra', 'updatedAt'])
-        && (!('settings' in incoming()) || (
-          incoming().settings is map
-          && incoming().settings.keys().hasOnly(['haptics', 'sound'])
-          && incoming().settings.get('haptics', true) is bool
-          && incoming().settings.get('sound', true) is bool))
-        && (!('padExtra' in incoming()) || (
-          incoming().padExtra is number
-          && incoming().padExtra >= 0
-          && incoming().padExtra <= 72))
-        && updatedAtOk();
 
       match /lists/{listId} {
         allow read, delete: if signedInAs(uid);
-        allow create, update: if signedInAs(uid)
-          && listId in ['cart', 'wishlist']
-          && incoming().keys().hasOnly(['items', 'updatedAt'])
-          && itemsOk(incoming().items)
-          && updatedAtOk();
+        allow create, update: if signedInAs(uid) && (
+          (listId == 'products'
+            && incoming().keys().hasOnly(['items', 'updatedAt'])
+            && itemsOk(incoming().items)
+            && optionalTimestamp('updatedAt'))
+          || (listId == 'cart'
+            // updatedAt is the moment of the last edit: the app concludes the
+            // purchase 2 h after it.
+            && incoming().keys().hasAll(['items', 'updatedAt'])
+            && incoming().keys().hasOnly(['items', 'store', 'startedAt', 'updatedAt'])
+            && itemsOk(incoming().items)
+            && incoming().updatedAt is timestamp
+            && optionalTimestamp('startedAt')
+            && optionalStore()));
       }
 
       match /purchases/{purchaseId} {
         allow read, delete: if signedInAs(uid);
         allow create, update: if signedInAs(uid)
-          && incoming().keys().hasOnly(['finishedAt', 'items'])
+          && incoming().keys().hasAll(['finishedAt', 'items'])
+          && incoming().keys().hasOnly(['startedAt', 'finishedAt', 'store', 'items'])
           && incoming().finishedAt is timestamp
-          && itemsOk(incoming().items)
-          && incoming().items.size() > 0;
+          && optionalTimestamp('startedAt')
+          && optionalStore()
+          && itemsOk(incoming().items) && incoming().items.size() > 0;
       }
     }
   }

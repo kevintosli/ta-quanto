@@ -1,26 +1,30 @@
 # Firebase do app iOS
 
-O app nativo guarda o carrinho, a lista de compras, o histórico e os ajustes no
-**Cloud Firestore**. Ele entra com uma conta anônima e, em Ajustes › Conta, a
-pessoa pode ligar a conta à Apple ou ao Google para não perder os dados ao
+O app nativo guarda os produtos, o carrinho em aberto e o Arquivo de compras no
+**Cloud Firestore**. Ele entra com uma conta anônima e, em Conta › Gerenciar conta,
+a pessoa pode ligar a conta à Apple ou ao Google para não perder os dados ao
 trocar de iPhone.
 
 - **Projeto:** Ta Quanto, ID `rarak-ta-quanto`.
 - **Pasta:** `ios/firebase`, com as regras (`firestore.rules`), os testes das regras e a configuração da CLI.
 - **Só o app iOS** usa o Firebase. O app web continua guardando tudo no próprio navegador.
+- **Sincronização de dados** (Conta › Configurações): ligada, os dados vão para o Firestore. Desligada, ficam só no iPhone e nada é enviado.
 
 ## Onde ficam os dados
 
-| Documento | Campos |
-|---|---|
-| `users/{uid}` | `settings { haptics, sound }`, `padExtra` (0…72 pt), `updatedAt` |
-| `users/{uid}/lists/cart` | `items`, `updatedAt` |
-| `users/{uid}/lists/wishlist` | `items`, `updatedAt` |
-| `users/{uid}/purchases/{id}` | `finishedAt` (data), `items` |
+| Documento | Campos | Na tela |
+|---|---|---|
+| `users/{uid}/lists/products` | `items`, `updatedAt` | Aba Produtos |
+| `users/{uid}/lists/cart` | `items`, `store`, `startedAt`, `updatedAt` | Aba Carrinho |
+| `users/{uid}/purchases/{id}` | `startedAt`, `finishedAt`, `store`, `items` | Conta › Arquivo |
 
-- Cada item é `{ id, name, units, priceCents }`, com o preço em centavos.
+- **Produto:** `{ id, name, units, category }`.
+- **Item do carrinho:** `{ id, name, units, priceCents, addedAt }`, com o preço em centavos.
+- **Mercado (`store`):** `{ name, address, latitude, longitude }`, ou `null` enquanto a pessoa não confirma o mercado.
+- **`updatedAt` do carrinho** é a hora da última mudança. O app conclui a compra 2 h depois dela e a guarda no Arquivo.
+- Os ajustes (aparência, localização automática, sincronização) ficam em cada iPhone, fora do Firestore.
 - As regras deixam cada pessoa ler e gravar só a própria pasta `users/{uid}`.
-- As regras também recusam campos e listas desconhecidos, compras sem data ou sem produtos e listas com mais de 500 produtos.
+- As regras também recusam listas e campos desconhecidos, carrinho sem `updatedAt`, mercado sem nome ou com coordenadas fora do mapa, compras sem data ou sem produtos e listas com mais de 500 produtos.
 
 ---
 
@@ -115,8 +119,8 @@ Em [developer.apple.com/account](https://developer.apple.com/account), em *Certi
 
 1. Rode o app no simulador.
 2. Em **Authentication › Usuários**, aparece um usuário anônimo.
-3. Adicione um produto. Em **Firestore › Dados**, aparece `users/<uid>/lists/cart`.
-4. Em Ajustes › Conta, entre com o Google. O mesmo usuário passa a mostrar o e-mail, com o mesmo `uid`.
+3. Adicione um item ao carrinho. Em **Firestore › Dados**, aparece `users/<uid>/lists/cart`.
+4. Em Conta › Gerenciar conta, entre com o Google. O mesmo usuário passa a mostrar o e-mail, com o mesmo `uid`.
 
 ---
 
@@ -128,11 +132,12 @@ Os testes rodam as regras no emulador do Firestore, sem tocar no projeto real. P
 cd ios/firebase && npm install && npm test
 ```
 
-São 7 casos:
+São 8 casos:
 - A pessoa lê, grava e apaga os próprios dados.
 - Ninguém mais lê nem grava, nem sem login.
-- Listas e campos desconhecidos são recusados.
-- Ajustes e altura do teclado são validados.
+- Listas, campos e o documento `users/{uid}` são recusados.
+- O carrinho precisa da hora da última mudança.
+- O mercado precisa de nome, e as coordenadas precisam estar no mapa.
 - Compras precisam de data e de produtos.
 - As listas aceitam no máximo 500 produtos.
 
@@ -144,9 +149,10 @@ custam nada.
 
 ## App Store
 
-- **Apagar a conta:** o app precisa de um botão para apagar a conta e os dados (regra 5.1.1(v)). Ele está em Ajustes › Conta, no prompt.
+- **Apagar a conta:** o app precisa de um botão para apagar a conta e os dados (regra 5.1.1(v)). Ele fica em Conta › Gerenciar conta, no prompt.
 - **Privacidade:** na ficha do app, declare:
   - **Identificadores:** ID do usuário.
   - **Conteúdo do usuário:** os produtos e as compras.
+  - **Localização precisa:** o mercado de cada compra (nome, endereço e coordenadas), ligado à pessoa, para o funcionamento do app.
   - **E-mail:** só quando a pessoa entra com Apple ou Google.
   - Nada é usado para rastreamento.

@@ -2,7 +2,8 @@
 // goes with it: the vibration is worked out from the sound (hapticPattern),
 // so the two always match. Sounds are synthesized with Web Audio, so there
 // is nothing to download: each one is a short recipe of tones and noise
-// bursts, listed in SOUNDS below.
+// bursts, listed in SOUNDS below. The recipes are dry clicks; the engine
+// plays them in a small room (ROOM) to make them wet.
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -10,6 +11,27 @@ export type AudioStatus = "unsupported" | "not-started" | "running" | "suspended
 
 /** Overall loudness (1 = full scale at the peak). */
 const LEVEL = 0.82;
+
+/**
+ * The room every sound rings in: a short echo mixed under the dry click,
+ * which makes the sounds wet without blurring fast typing. The echo is
+ * made here (roomEcho), like the noise, so there is still nothing to download.
+ */
+export const ROOM = {
+  /** How long the echo rings until it is 60 dB down (s). */
+  seconds: 0.42,
+  /** Gap between the click and its echo (s): the size of the room. */
+  preDelay: 0.009,
+  /**
+   * Level of the echo (0 = dry). The convolver plays the echo quietly, so at
+   * 3 a key's echo sits about 10 dB under its click: clearly wet, still crisp.
+   */
+  wet: 3,
+  /** Brightness of the echo (Hz) when it starts and when it ends: a room swallows the highs first. */
+  brightness: [8000, 1400],
+  /** No echo below this (Hz), so the quantity "tock" doesn't boom. */
+  lowCut: 200,
+} as const;
 
 /** A small random detune (±spread/2) so repeated sounds don't feel synthetic. */
 const jitter = (value: number, spread: number) => value * (1 + (Math.random() - 0.5) * spread);
@@ -49,7 +71,7 @@ const click = (s: Synth, when: number, pitch: number) => {
  * differ in pitch and weight, like the keys of the iPhone keyboard.
  */
 export const SOUNDS = {
-  /** A number key: a dry click with a very short knock for weight. */
+  /** A number key: a click with a very short knock for weight. */
   key: (s: Synth, when: number) => click(s, when, 1100),
 
   /** ⌫ and C/AC: the same click, deeper and softer, so erasing sounds different. */
@@ -88,6 +110,27 @@ export const SOUNDS = {
 } as const;
 
 export type SoundName = keyof typeof SOUNDS;
+
+/**
+ * One channel of the room's echo (the impulse response of ROOM): silence for
+ * the pre-delay, then noise that fades to -60 dB and gets darker as it fades.
+ * `random` gives values in [0, 1), so tests can make it repeatable.
+ */
+export function roomEcho(sampleRate: number, random: () => number = Math.random): Float32Array<ArrayBuffer> {
+  const start = Math.round(sampleRate * ROOM.preDelay);
+  const length = start + Math.round(sampleRate * ROOM.seconds);
+  const echo = new Float32Array(length);
+  const [bright, dark] = ROOM.brightness;
+  let smooth = 0;
+  for (let i = start; i < length; i++) {
+    const t = (i - start) / (length - start);
+    // A one-pole low-pass whose cutoff slides from bright to dark
+    const cutoff = bright * (dark / bright) ** t;
+    smooth += (1 - Math.exp((-2 * Math.PI * cutoff) / sampleRate)) * (random() * 2 - 1 - smooth);
+    echo[i] = smooth * Math.exp(-6.9 * t);
+  }
+  return echo;
+}
 
 /** Hits closer than this (s) are felt as one. */
 const SAME_HIT = 0.005;
@@ -185,10 +228,7 @@ export class SoundEngine implements Synth {
     if (!AudioCtx) return;
     if (!this.context) {
       this.context = new AudioCtx();
-      const master = this.context.createGain();
-      master.gain.value = LEVEL;
-      master.connect(this.context.destination);
-      this.output = master;
+      this.output = SoundEngine.mixer(this.context);
       this.noiseBuffer = SoundEngine.makeNoise(this.context);
     }
     if (this.context.state === "running") return;
@@ -261,6 +301,37 @@ export class SoundEngine implements Synth {
     gain.gain.exponentialRampToValueAtTime(0.0001, when + length);
     source.connect(filter).connect(gain).connect(output);
     source.start(when);
+  }
+
+  /**
+   * Where the sounds go: the dry click straight to the speaker and, through
+   * a low cut, into the room, whose echo comes back at ROOM.wet.
+   */
+  private static mixer(context: BaseAudioContext): AudioNode {
+    const master = context.createGain();
+    master.gain.value = LEVEL;
+    master.connect(context.destination);
+    const dry = context.createGain();
+    dry.connect(master);
+    const lowCut = context.createBiquadFilter();
+    lowCut.type = "highpass";
+    lowCut.frequency.value = ROOM.lowCut;
+    const room = context.createConvolver();
+    room.buffer = SoundEngine.makeRoom(context);
+    const wet = context.createGain();
+    wet.gain.value = ROOM.wet;
+    dry.connect(lowCut).connect(room).connect(wet).connect(master);
+    return dry;
+  }
+
+  /** The room's echo in stereo: a different noise on each side, so it sounds wide. */
+  private static makeRoom(context: BaseAudioContext): AudioBuffer {
+    const left = roomEcho(context.sampleRate);
+    const right = roomEcho(context.sampleRate);
+    const buffer = context.createBuffer(2, left.length, context.sampleRate);
+    buffer.copyToChannel(left, 0);
+    buffer.copyToChannel(right, 1);
+    return buffer;
   }
 
   /** 12 ms of white noise. */

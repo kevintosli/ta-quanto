@@ -13,5 +13,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // The web app's tests only: ios/firebase has its own (on the Firestore emulator)
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 });

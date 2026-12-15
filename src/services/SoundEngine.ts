@@ -2,8 +2,7 @@
 // goes with it: the vibration is worked out from the sound (hapticPattern),
 // so the two always match. Sounds are synthesized with Web Audio, so there
 // is nothing to download: each one is a short recipe of tones and noise
-// bursts, listed in SOUNDS below. The recipes are dry clicks; the engine
-// plays them in a small room (ROOM) to make them wet.
+// bursts, listed in SOUNDS below.
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -11,27 +10,6 @@ export type AudioStatus = "unsupported" | "not-started" | "running" | "suspended
 
 /** Overall loudness (1 = full scale at the peak). */
 const LEVEL = 0.82;
-
-/**
- * The room every sound rings in: a short echo mixed under the dry click,
- * which makes the sounds wet without blurring fast typing. The echo is
- * made here (roomEcho), like the noise, so there is still nothing to download.
- */
-export const ROOM = {
-  /** How long the echo rings until it is 60 dB down (s). */
-  seconds: 0.42,
-  /** Gap between the click and its echo (s): the size of the room. */
-  preDelay: 0.009,
-  /**
-   * Level of the echo (0 = dry). The convolver plays the echo quietly, so at
-   * 3 a key's echo sits about 10 dB under its click: clearly wet, still crisp.
-   */
-  wet: 3,
-  /** Brightness of the echo (Hz) when it starts and when it ends: a room swallows the highs first. */
-  brightness: [8000, 1400],
-  /** No echo below this (Hz), so the quantity "tock" doesn't boom. */
-  lowCut: 200,
-} as const;
 
 /** A small random detune (±spread/2) so repeated sounds don't feel synthetic. */
 const jitter = (value: number, spread: number) => value * (1 + (Math.random() - 0.5) * spread);
@@ -60,77 +38,52 @@ interface Synth {
   noise(when: number, noise: Noise): void;
 }
 
-/** The click of a key: a burst of noise and a short knock at `pitch`. */
-const click = (s: Synth, when: number, pitch: number) => {
-  s.noise(when, { frequency: jitter(pitch * 2.9, 0.06), q: 0.9, level: 0.95, length: 0.012 });
-  s.tone(when, { wave: "triangle", pitch, bend: 0.64, bendTime: 0.02, peak: 0.7, attack: 0.001, decay: 0.025 });
+type Bubble = {
+  /** Pitch when the bubble starts to close (Hz): smaller bubbles are higher. */
+  pitch: number;
+  /** How far the pitch jumps up as it closes, as a ratio of the start. */
+  rise: number;
+  /** Time until silent (s): bigger bubbles ring longer. */
+  ring: number;
+  peak: number;
 };
 
 /**
- * The sounds, by name. They share one family (a click on a wooden key) and
- * differ in pitch and weight, like the keys of the iPhone keyboard.
+ * A bubble popping: a pure, soft tone whose pitch jumps up as the bubble
+ * closes (the "bloop"), with a faint tick of the film breaking. The 3 ms
+ * fade-in keeps it round, without the edge of a click.
+ */
+const bubble = (s: Synth, when: number, { pitch, rise, ring, peak }: Bubble) => {
+  const start = jitter(pitch, 0.06);
+  s.tone(when, { wave: "sine", pitch: start, bend: rise, bendTime: ring * 0.5, peak, attack: 0.003, decay: ring });
+  s.noise(when, { frequency: start * rise, q: 1.4, level: 0.12, length: 0.004 });
+};
+
+/**
+ * The sounds, by name. They share one family (a soap bubble popping) and
+ * differ in size: the bigger the bubble, the deeper and longer the pop.
  */
 export const SOUNDS = {
-  /** A number key: a click with a very short knock for weight. */
-  key: (s: Synth, when: number) => click(s, when, 1100),
+  /** A number key: a small bubble. */
+  key: (s: Synth, when: number) => bubble(s, when, { pitch: 820, rise: 2.3, ring: 0.04, peak: 0.75 }),
 
-  /** ⌫ and C/AC: the same click, deeper and softer, so erasing sounds different. */
-  erase: (s: Synth, when: number) => {
-    s.noise(when, { frequency: jitter(1500, 0.06), q: 0.8, level: 0.7, length: 0.014 });
-    s.tone(when, { wave: "triangle", pitch: 600, bend: 0.62, bendTime: 0.03, peak: 0.8, attack: 0.001, decay: 0.045 });
-  },
+  /** ⌫ and C/AC: a bigger bubble, deeper and longer, so erasing sounds different. */
+  erase: (s: Synth, when: number) => bubble(s, when, { pitch: 470, rise: 2, ring: 0.06, peak: 0.8 }),
 
   /**
-   * One quantity step: a soft wooden "tock" (think of a quartz wall clock).
-   * The 500 Hz harmonic lets small phone speakers (weak below ~300 Hz)
-   * still suggest the 250 Hz pitch; the slight downward bend is struck wood.
+   * One quantity step: a tiny, low bubble that barely rises, like a drop.
+   * It starts above ~300 Hz, where small phone speakers still play it.
    */
-  step: (s: Synth, when: number) => {
-    s.tone(when, {
-      wave: "sine",
-      pitch: jitter(250, 0.03),
-      bend: 0.94,
-      bendTime: 0.06,
-      partials: [
-        [1, 1],
-        [2, 0.7],
-      ],
-      peak: 0.75,
-      attack: 0.003,
-      decay: 0.07,
-    });
-    s.noise(when, { frequency: 1800, q: 1, level: 0.25, length: 0.008 });
-  },
+  step: (s: Synth, when: number) => bubble(s, when, { pitch: 360, rise: 1.6, ring: 0.05, peak: 0.85 }),
 
-  /** Purchase finished: two key clicks going up, like a "done". */
+  /** Purchase finished: two small bubbles going up, like a "done". */
   finish: (s: Synth, when: number) => {
-    click(s, when, 1100);
-    click(s, when + 0.09, 1480);
+    bubble(s, when, { pitch: 820, rise: 2.3, ring: 0.04, peak: 0.75 });
+    bubble(s, when + 0.09, { pitch: 1100, rise: 2.3, ring: 0.04, peak: 0.75 });
   },
 } as const;
 
 export type SoundName = keyof typeof SOUNDS;
-
-/**
- * One channel of the room's echo (the impulse response of ROOM): silence for
- * the pre-delay, then noise that fades to -60 dB and gets darker as it fades.
- * `random` gives values in [0, 1), so tests can make it repeatable.
- */
-export function roomEcho(sampleRate: number, random: () => number = Math.random): Float32Array<ArrayBuffer> {
-  const start = Math.round(sampleRate * ROOM.preDelay);
-  const length = start + Math.round(sampleRate * ROOM.seconds);
-  const echo = new Float32Array(length);
-  const [bright, dark] = ROOM.brightness;
-  let smooth = 0;
-  for (let i = start; i < length; i++) {
-    const t = (i - start) / (length - start);
-    // A one-pole low-pass whose cutoff slides from bright to dark
-    const cutoff = bright * (dark / bright) ** t;
-    smooth += (1 - Math.exp((-2 * Math.PI * cutoff) / sampleRate)) * (random() * 2 - 1 - smooth);
-    echo[i] = smooth * Math.exp(-6.9 * t);
-  }
-  return echo;
-}
 
 /** Hits closer than this (s) are felt as one. */
 const SAME_HIT = 0.005;
@@ -228,7 +181,10 @@ export class SoundEngine implements Synth {
     if (!AudioCtx) return;
     if (!this.context) {
       this.context = new AudioCtx();
-      this.output = SoundEngine.mixer(this.context);
+      const master = this.context.createGain();
+      master.gain.value = LEVEL;
+      master.connect(this.context.destination);
+      this.output = master;
       this.noiseBuffer = SoundEngine.makeNoise(this.context);
     }
     if (this.context.state === "running") return;
@@ -301,37 +257,6 @@ export class SoundEngine implements Synth {
     gain.gain.exponentialRampToValueAtTime(0.0001, when + length);
     source.connect(filter).connect(gain).connect(output);
     source.start(when);
-  }
-
-  /**
-   * Where the sounds go: the dry click straight to the speaker and, through
-   * a low cut, into the room, whose echo comes back at ROOM.wet.
-   */
-  private static mixer(context: BaseAudioContext): AudioNode {
-    const master = context.createGain();
-    master.gain.value = LEVEL;
-    master.connect(context.destination);
-    const dry = context.createGain();
-    dry.connect(master);
-    const lowCut = context.createBiquadFilter();
-    lowCut.type = "highpass";
-    lowCut.frequency.value = ROOM.lowCut;
-    const room = context.createConvolver();
-    room.buffer = SoundEngine.makeRoom(context);
-    const wet = context.createGain();
-    wet.gain.value = ROOM.wet;
-    dry.connect(lowCut).connect(room).connect(wet).connect(master);
-    return dry;
-  }
-
-  /** The room's echo in stereo: a different noise on each side, so it sounds wide. */
-  private static makeRoom(context: BaseAudioContext): AudioBuffer {
-    const left = roomEcho(context.sampleRate);
-    const right = roomEcho(context.sampleRate);
-    const buffer = context.createBuffer(2, left.length, context.sampleRate);
-    buffer.copyToChannel(left, 0);
-    buffer.copyToChannel(right, 1);
-    return buffer;
   }
 
   /** 12 ms of white noise. */
